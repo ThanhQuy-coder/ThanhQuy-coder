@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=rounded&color=0:0d1117,100:1f6feb&height=120&section=header&text=Huynh%20Thanh%20Quy&fontSize=30&fontColor=ffffff" alt="Huỳnh Thanh Quý — GitHub profile banner" />
+  <img src="https://capsule-render.vercel.app/api?type=rounded&color=0:0d1117,100:1f6feb&height=120&section=header&text=Huỳnh%20Thanh%20Quý&fontSize=30&fontColor=ffffff" alt="Huỳnh Thanh Quý — GitHub profile banner" />
 </p>
 
 <p align="center">
@@ -36,8 +36,13 @@
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-**Learning**  
-[CẦN ĐIỀN: công nghệ hoặc kỹ năng bạn đang học]
+**Learning**
+
+1. Backend Development: C# / .NET 10, ASP.NET Core Web API, Clean Architecture, Microservices và System Design.
+2. Distributed Systems: Event-Driven Architecture, RabbitMQ, Distributed Tracing, OpenTelemetry, Observability và Resilience Patterns.
+3. Cloud & DevOps: AWS, Docker, Kubernetes, CI/CD và Infrastructure as Code (Terraform).
+4. AI Engineering: Python, FastAPI, Machine Learning, NLP, LLM, Multi-Agent Systems và LangGraph.
+5. Software Engineering: Database Design, PostgreSQL, EF Core, Automated Testing, SOLID và Design Patterns.
 
 ## Featured projects
 
@@ -82,14 +87,23 @@ Portfolio tĩnh giới thiệu dự án và case study, triển khai trên GitHu
 
 ## Currently learning
 
-[CẦN ĐIỀN: các chủ đề đang học, ví dụ Docker, Clean Architecture, CI/CD hoặc DSA với C#]
+- C# & .NET: Advanced C#, OOP, LINQ, Async/Await, Dependency Injection, ASP.NET Core Web API.
+- Software Architecture: Clean Architecture, SOLID, DDD fundamentals, CQRS, Design Patterns.
+- Docker & Containerization: Dockerfile, Docker Compose, Container Networking, Volumes, Multi-stage Builds.
+- Distributed Systems: Microservices Architecture, Event-Driven Architecture, RabbitMQ, Message Broker, Distributed Tracing.
+- Observability: OpenTelemetry, Distributed Logging, Metrics, Tracing, Grafana.
+- Cloud & DevOps: AWS fundamentals, CI/CD pipelines, Kubernetes, Infrastructure as Code.
+- Database Engineering: PostgreSQL, EF Core, Database Optimization, Indexing, Transactions.
+- Data Structures & Algorithms: DSA with C#, Problem Solving, Time & Space Complexity.
+- AI Engineering: Python, FastAPI, Machine Learning fundamentals, LLM Integration, Multi-Agent Systems.
 
 ## GitHub stats
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=ThanhQuy-coder&show_icons=true&hide_border=true&theme=github_dark">
-    <img height="150" src="https://github-readme-stats.vercel.app/api?username=ThanhQuy-coder&show_icons=true&hide_border=true&theme=default" alt="GitHub statistics" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://github-profile-summary-cards.vercel.app/api/cards/stats?username=ThanhQuy-coder&theme=github_dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://github-profile-summary-cards.vercel.app/api/cards/stats?username=ThanhQuy-coder&theme=default" />
+    <img height="150" alt="GitHub statistics" src="https://github-profile-summary-cards.vercel.app/api/cards/stats?username=ThanhQuy-coder&theme=default" />
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=ThanhQuy-coder&layout=compact&hide_border=true&theme=github_dark">
