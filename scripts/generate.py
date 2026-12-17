@@ -1,0 +1,518 @@
+#!/usr/bin/env python3
+"""Generate the pixel-style profile assets (assets/*.svg).
+
+Usage:
+    python scripts/generate.py            # live data (set GH_TOKEN for GitHub API)
+    python scripts/generate.py --offline  # sample data, no network
+
+Only the Python standard library is used.
+"""
+import base64
+import colorsys
+import hashlib
+import json
+import os
+import random
+import sys
+import textwrap
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from html import escape
+from pathlib import Path
+
+# ----------------------------------------------------------------- config
+USER = "ThanhQuy-coder"
+DISPLAY_NAME = "Huỳnh Thanh Quý"
+BANNER_NAME = "HUYNH THANH QUY"          # ASCII on purpose: the sign is drawn in pixel style
+BIO = "Currently an IT student at University of Transport Ho Chi Minh City."
+LOCATION = "Ho Chi Minh City"
+LAT, LON = 10.8231, 106.6297             # for the weather outside the window
+TZ = timezone(timedelta(hours=7))
+
+# Repos shown as project cards (edit freely). `desc` is used if the repo has no description.
+PROJECTS = [
+    {"repo": "RepairShop", "desc": "Full-stack electronics repair and warranty management system with AI consultation."},
+    {"repo": "SAP", "desc": "Local-first Windows desktop app: encrypted Vault, Markdown Notepad and Dev Scratchpad."},
+    {"repo": "PPE.LandingPage", "desc": "Responsive company and product catalog landing page."},
+    {"repo": "my-portfolio", "desc": "Personal portfolio built with React, TypeScript, Vite and Tailwind CSS."},
+]
+
+OUT = Path(__file__).resolve().parent.parent / "assets"
+FONT = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace'
+
+LANG_COLORS = {
+    "C#": "#9b4fc4", "TypeScript": "#3178c6", "JavaScript": "#f1e05a", "Python": "#f0c83c",
+    "HTML": "#e34c26", "CSS": "#7a54b8", "Java": "#b07219", "Go": "#00add8", "Rust": "#dea584",
+    "C++": "#f34b7d", "C": "#8a8a8a", "Shell": "#89e051", "Dockerfile": "#384d54", "PLpgSQL": "#336790",
+}
+
+# ---------------------------------------------------------------- helpers
+def lang_color(name):
+    if name in LANG_COLORS:
+        return LANG_COLORS[name]
+    h = hashlib.sha256(name.encode()).digest()
+    r, g, b = colorsys.hls_to_rgb(h[0] / 255, 0.6, 0.55)
+    return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
+
+
+def http(url, token=None, payload=None, raw=False):
+    headers = {"User-Agent": "pixel-profile-generator", "Accept": "application/vnd.github+json"}
+    if token and "api.github.com" in url:
+        headers["Authorization"] = "Bearer " + token
+    body = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, data=body, headers=headers)
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        data = resp.read()
+    return data if raw else json.loads(data)
+
+
+def trunc(text, n):
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def write(name, content):
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(content, encoding="utf-8")
+    print("wrote", OUT / name)
+
+
+def hex_from_hls(h, l, s):
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
+
+
+# ------------------------------------------------------------ data layer
+def sample_data():
+    rnd = random.Random(7)
+    weeks = []
+    today = datetime.now(TZ).date()
+    start = today - timedelta(days=52 * 7 + (today.weekday() + 1) % 7)
+    d = start
+    while d <= today:
+        wd = (d.weekday() + 1) % 7  # Sunday = 0 like GitHub
+        if not weeks or wd == 0:
+            weeks.append([])
+        c = 0 if rnd.random() < 0.55 else rnd.randint(1, 9)
+        weeks[-1].append((wd, c))
+        d += timedelta(days=1)
+    return {
+        "commits": 258, "prs": 9, "stars": 0, "followers": 2, "repos": 13,
+        "weeks": weeks, "langs": ["C#", "TypeScript", "Python", "JavaScript", "HTML", "CSS"],
+        "avatar_url": None,
+    }
+
+
+def load_github(token):
+    query = """
+    query($login:String!){ user(login:$login){
+      avatarUrl followers{totalCount}
+      repositories(ownerAffiliations:OWNER, privacy:PUBLIC, first:100){
+        totalCount
+        nodes{ stargazerCount languages(first:3, orderBy:{field:SIZE, direction:DESC}){ edges{ size node{ name } } } }
+      }
+      contributionsCollection{
+        totalCommitContributions totalPullRequestContributions
+        contributionCalendar{ weeks{ contributionDays{ weekday contributionCount } } }
+      }
+    }}"""
+    res = http("https://api.github.com/graphql", token, {"query": query, "variables": {"login": USER}})
+    u = res["data"]["user"]
+    cc = u["contributionsCollection"]
+    langs = {}
+    stars = 0
+    for r in u["repositories"]["nodes"]:
+        stars += r["stargazerCount"]
+        for e in r["languages"]["edges"]:
+            langs[e["node"]["name"]] = langs.get(e["node"]["name"], 0) + e["size"]
+    weeks = [[(d["weekday"], d["contributionCount"]) for d in w["contributionDays"]]
+             for w in cc["contributionCalendar"]["weeks"]]
+    return {
+        "commits": cc["totalCommitContributions"], "prs": cc["totalPullRequestContributions"],
+        "stars": stars, "followers": u["followers"]["totalCount"], "repos": u["repositories"]["totalCount"],
+        "weeks": weeks, "langs": [k for k, _ in sorted(langs.items(), key=lambda kv: -kv[1])],
+        "avatar_url": u["avatarUrl"],
+    }
+
+
+def load_weather():
+    url = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
+           "&current=weather_code,is_day,temperature_2m&timezone=auto" % (LAT, LON))
+    cur = http(url)["current"]
+    code = cur["weather_code"]
+    if code in (95, 96, 99):
+        kind = "storm"
+    elif code in (51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82):
+        kind = "rain"
+    elif code in (71, 73, 75, 77, 85, 86):
+        kind = "snow"
+    elif code in (2, 3, 45, 48):
+        kind = "cloudy"
+    else:
+        kind = "clear"
+    return kind, bool(cur["is_day"]), round(cur["temperature_2m"])
+
+
+def load_projects(token, offline):
+    out = []
+    for p in PROJECTS:
+        item = {"name": p["repo"], "desc": p["desc"], "stars": 0, "lang": None, "commits": []}
+        if not offline:
+            try:
+                r = http("https://api.github.com/repos/%s/%s" % (USER, p["repo"]), token)
+                item["desc"] = r.get("description") or p["desc"]
+                item["stars"] = r.get("stargazers_count", 0)
+                item["lang"] = r.get("language")
+                cs = http("https://api.github.com/repos/%s/%s/commits?author=%s&per_page=5" % (USER, p["repo"], USER), token)
+                for c in cs:
+                    item["commits"].append((c["commit"]["author"]["date"], c["commit"]["message"].splitlines()[0]))
+            except Exception as exc:  # keep going with the fallback values
+                print("warn: repo %s: %s" % (p["repo"], exc))
+        out.append(item)
+    if offline or not any(i["lang"] for i in out):
+        for item, lang in zip(out, ["C#", "Python", "HTML", "TypeScript"]):
+            item["lang"] = item["lang"] or lang
+    return out
+
+
+# -------------------------------------------------------------- streaks
+def streaks(weeks):
+    days = [c for w in weeks for _, c in w]
+    best = run = 0
+    for c in days:
+        run = run + 1 if c > 0 else 0
+        best = max(best, run)
+    cur = 0
+    seq = days[:]
+    if seq and seq[-1] == 0:      # today may not have a contribution yet
+        seq = seq[:-1]
+    for c in reversed(seq):
+        if c > 0:
+            cur += 1
+        else:
+            break
+    return cur, best, sum(days)
+
+
+# ================================================================ SVGs
+def pixel_room(weather, lines, langs, now):
+    kind, is_day, temp = weather
+    wall = "#2a3250" if is_day else "#141a2c"
+    sky = {
+        True: {"clear": "#7fb8ec", "cloudy": "#9aaec4", "rain": "#6f819b", "storm": "#4b5568", "snow": "#aab8c8"},
+        False: {"clear": "#0f1635", "cloudy": "#1a2038", "rain": "#18203a", "storm": "#10142a", "snow": "#26304a"},
+    }[is_day][kind]
+    cloud_col = "#f4f7fb" if (is_day and kind == "cloudy") else ("#c9d3e0" if is_day else "#3a4466")
+    if kind in ("rain", "storm"):
+        cloud_col = "#8793a6" if is_day else "#2c3552"
+
+    def cloud(x, y, col, dur, delay):
+        return ('<g class="drift" style="animation-duration:%ds;animation-delay:%ds" fill="%s">'
+                '<rect x="%d" y="%d" width="18" height="6"/><rect x="%d" y="%d" width="34" height="8"/>'
+                '<rect x="%d" y="%d" width="10" height="5"/></g>') % (dur, delay, col, x + 8, y, x, y + 5, x + 4, y + 12)
+
+    weather_bits = []
+    if kind == "clear":
+        if is_day:
+            weather_bits.append('<circle cx="100" cy="58" r="9" fill="#ffd84d"/>')
+        else:
+            weather_bits.append('<circle cx="100" cy="56" r="9" fill="#f4f1de"/><circle cx="105" cy="53" r="8" fill="%s"/>' % sky)
+            for sx, sy in [(34, 50), (58, 72), (84, 92), (110, 70), (46, 100), (96, 44)]:
+                weather_bits.append('<rect class="twinkle" x="%d" y="%d" width="2" height="2" fill="#fff" style="animation-delay:-%ds"/>' % (sx, sy, (sx * 7) % 5))
+    if kind in ("cloudy", "rain", "storm", "snow"):
+        weather_bits.append(cloud(26, 48, cloud_col, 14, 0))
+        weather_bits.append(cloud(74, 66, cloud_col, 18, -6))
+    if kind in ("rain", "storm"):
+        for i in range(18):
+            x = 28 + (i * 5) % 90
+            weather_bits.append('<rect class="drop" x="%d" y="40" width="2" height="6" fill="#bcd4f0" style="animation-delay:-%.2fs"/>' % (x, (i * 0.17) % 0.9))
+    if kind == "storm":
+        weather_bits.append('<polygon class="flash" points="52,52 62,52 56,70 66,70 48,100 54,76 46,76" fill="#ffe86b"/>')
+    if kind == "snow":
+        for i in range(14):
+            x = 28 + (i * 7) % 90
+            weather_bits.append('<rect class="flake" x="%d" y="40" width="2" height="2" fill="#fff" style="animation-delay:-%.2fs"/>' % (x, (i * 0.5) % 5))
+
+    # monitor text
+    lines = [trunc(l, 31) for l in lines] or ["git log --oneline"]
+    while len(lines) < 8:
+        lines = lines + lines
+    lines = lines[:10]
+    lh = 8
+    total = lh * len(lines)
+    text_a = "".join('<text x="3" y="%d" opacity="%s">%s</text>' % (lh * (i + 1), "1" if i % 2 == 0 else ".75", escape(l)) for i, l in enumerate(lines))
+    text_b = "".join('<text x="3" y="%d" opacity="%s">%s</text>' % (total + lh * (i + 1), "1" if i % 2 == 0 else ".75", escape(l)) for i, l in enumerate(lines))
+
+    # books (one per language)
+    books = []
+    bx = 346
+    heights = [34, 28, 36, 30, 33, 27, 35, 29]
+    for i, lang in enumerate(langs[:8]):
+        h = heights[i % len(heights)]
+        col = lang_color(lang)
+        books.append('<rect x="%d" y="%d" width="9" height="%d" fill="%s"/><rect x="%d" y="%d" width="9" height="2" fill="#ffffff" opacity=".35"/>' % (bx, 82 - h, h, col, bx, 82 - h + 4))
+        bx += 11
+
+    hour = now.hour % 12 * 30 + now.minute / 2
+    minute = now.minute * 6
+    place = "%s · %d°C · %s" % (LOCATION, temp, kind)
+
+    css = """
+    text{font-family:%s}
+    .scroll{animation:scroll %ds linear infinite}
+    @keyframes scroll{from{transform:translateY(0)}to{transform:translateY(-%dpx)}}
+    .drop{animation:fall .9s linear infinite}
+    @keyframes fall{from{transform:translateY(0)}to{transform:translateY(76px)}}
+    .flake{animation:snow 5s linear infinite}
+    @keyframes snow{from{transform:translate(0,0)}to{transform:translate(8px,76px)}}
+    .drift{animation:drift 14s ease-in-out infinite alternate}
+    @keyframes drift{from{transform:translateX(-6px)}to{transform:translateX(22px)}}
+    .twinkle{animation:tw 3s ease-in-out infinite}
+    @keyframes tw{0%%,100%%{opacity:1}50%%{opacity:.2}}
+    .flash{animation:fl 5s steps(1) infinite;opacity:0}
+    @keyframes fl{0%%,88%%{opacity:0}90%%{opacity:1}92%%{opacity:0}94%%{opacity:1}96%%,100%%{opacity:0}}
+    .tail{transform-box:fill-box;transform-origin:100%% 50%%;animation:tail 2.4s ease-in-out infinite alternate}
+    @keyframes tail{from{transform:rotate(0deg)}to{transform:rotate(-22deg)}}
+    .zz{animation:zz 4s ease-in infinite;opacity:0}
+    @keyframes zz{0%%{opacity:0;transform:translate(0,0)}15%%{opacity:1}100%%{opacity:0;transform:translate(8px,-18px)}}
+    .steam{animation:steam 3s ease-in infinite;opacity:0}
+    @keyframes steam{0%%{opacity:0;transform:translateY(0)}30%%{opacity:.7}100%%{opacity:0;transform:translateY(-10px)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+    """ % (FONT, total // 4 or 1, total)
+
+    glow = '<polygon points="104,112 132,112 168,146 92,146" fill="#ffd966" opacity="%s"/>' % (".05" if is_day else ".13")
+
+    return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="830" height="415" role="img" aria-label="Animated pixel room: weather window, a monitor scrolling latest commits, a bookshelf with one book per language and a sleeping cat" shape-rendering="crispEdges">
+<defs>
+<clipPath id="win"><rect x="24" y="40" width="96" height="72"/></clipPath>
+<clipPath id="scr"><rect x="154" y="70" width="112" height="54"/></clipPath>
+<clipPath id="round"><rect width="480" height="240" rx="10"/></clipPath>
+<style>%s</style>
+</defs>
+<g clip-path="url(#round)">
+<rect width="480" height="240" fill="%s"/>
+<rect y="0" width="480" height="6" fill="#000" opacity=".15"/>
+<rect y="186" width="480" height="4" fill="#3b2616"/>
+<rect y="190" width="480" height="50" fill="#5b3a24"/>
+<rect y="202" width="480" height="2" fill="#4a2e1c"/><rect y="214" width="480" height="2" fill="#4a2e1c"/><rect y="226" width="480" height="2" fill="#4a2e1c"/>
+<rect x="90" y="190" width="2" height="12" fill="#4a2e1c"/><rect x="250" y="202" width="2" height="12" fill="#4a2e1c"/><rect x="170" y="214" width="2" height="12" fill="#4a2e1c"/><rect x="380" y="190" width="2" height="12" fill="#4a2e1c"/><rect x="330" y="214" width="2" height="12" fill="#4a2e1c"/>
+
+<!-- window -->
+<rect x="18" y="34" width="108" height="84" fill="#3b4260"/>
+<rect x="24" y="40" width="96" height="72" fill="%s"/>
+<g clip-path="url(#win)">%s</g>
+<rect x="70" y="40" width="4" height="72" fill="#3b4260"/>
+<rect x="28" y="44" width="4" height="22" fill="#ffffff" opacity=".12"/><rect x="78" y="44" width="4" height="22" fill="#ffffff" opacity=".12"/>
+<rect x="12" y="118" width="120" height="6" fill="#5b4630"/><rect x="12" y="118" width="120" height="2" fill="#7a5d3c"/>
+
+<!-- name sign -->
+<rect x="148" y="20" width="190" height="26" fill="#2a2f3b"/>
+<rect x="151" y="23" width="184" height="20" fill="#f3ecd2"/>
+<text x="243" y="38" font-size="14" font-weight="700" text-anchor="middle" fill="#1d1d1d" textLength="170" lengthAdjust="spacingAndGlyphs">%s</text>
+
+<!-- clock -->
+<circle cx="398" cy="40" r="15" fill="#2a2f3b"/><circle cx="398" cy="40" r="12" fill="#ece6d4"/>
+<rect x="397" y="30" width="2" height="2" fill="#2a2f3b"/><rect x="397" y="48" width="2" height="2" fill="#2a2f3b"/><rect x="388" y="39" width="2" height="2" fill="#2a2f3b"/><rect x="406" y="39" width="2" height="2" fill="#2a2f3b"/>
+<line x1="398" y1="40" x2="398" y2="32" stroke="#1d1d1d" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="%.1f 398 40" to="%.1f 398 40" dur="43200s" repeatCount="indefinite"/></line>
+<line x1="398" y1="40" x2="398" y2="29" stroke="#c0392b" stroke-width="1.5"><animateTransform attributeName="transform" type="rotate" from="%.1f 398 40" to="%.1f 398 40" dur="3600s" repeatCount="indefinite"/></line>
+
+<!-- bookshelf -->
+%s
+<rect x="340" y="82" width="116" height="5" fill="#7a4f27"/><rect x="340" y="82" width="116" height="2" fill="#97663a"/>
+<rect x="340" y="124" width="116" height="5" fill="#7a4f27"/><rect x="340" y="124" width="116" height="2" fill="#97663a"/>
+<rect x="436" y="108" width="14" height="16" fill="#3b4260"/><rect x="438" y="104" width="10" height="4" fill="#4a5578"/>
+
+<!-- chair -->
+<rect x="204" y="118" width="30" height="44" fill="#232733"/><rect x="202" y="164" width="34" height="7" fill="#2f3441"/>
+<rect x="217" y="171" width="4" height="15" fill="#1c1f28"/><rect x="205" y="186" width="28" height="3" fill="#1c1f28"/>
+
+<!-- lamp glow + lamp -->
+%s
+<rect x="112" y="140" width="16" height="4" fill="#2a2f3b"/><rect x="118" y="112" width="3" height="28" fill="#2a2f3b"/>
+<polygon points="104,100 132,100 126,112 110,112" fill="#f2c94c"/><rect x="104" y="98" width="28" height="3" fill="#d9a92a"/>
+
+<!-- monitor -->
+<rect x="146" y="62" width="128" height="70" fill="#2a2f3b"/>
+<rect x="152" y="68" width="116" height="58" fill="#07110c"/>
+<g clip-path="url(#scr)"><g class="scroll" font-size="6" fill="#4ade80" transform="translate(152,72)">%s%s</g></g>
+<rect x="152" y="68" width="116" height="58" fill="#4ade80" opacity=".04"/>
+<rect x="204" y="132" width="12" height="9" fill="#2a2f3b"/><rect x="192" y="140" width="36" height="4" fill="#2a2f3b"/>
+
+<!-- desk -->
+<rect x="100" y="144" width="244" height="9" fill="#8b5a2b"/><rect x="100" y="144" width="244" height="2" fill="#a8703a"/>
+<rect x="108" y="153" width="6" height="37" fill="#6e4522"/><rect x="330" y="153" width="6" height="37" fill="#6e4522"/>
+<rect x="286" y="153" width="40" height="24" fill="#6e4522"/><rect x="302" y="163" width="8" height="3" fill="#d9b36c"/>
+<rect x="166" y="141" width="52" height="3" fill="#3a4152"/>
+<rect x="300" y="134" width="11" height="10" fill="#e8e0d0"/><rect x="311" y="137" width="3" height="5" fill="#e8e0d0"/>
+<rect class="steam" x="303" y="128" width="2" height="4" fill="#ffffff"/><rect class="steam" x="307" y="128" width="2" height="4" fill="#ffffff" style="animation-delay:-1.4s"/>
+
+<!-- plant -->
+<rect x="46" y="132" width="3" height="30" fill="#2f8f46"/>
+<rect x="37" y="138" width="10" height="5" fill="#3fb55a"/><rect x="49" y="130" width="12" height="5" fill="#3fb55a"/>
+<rect x="39" y="150" width="8" height="5" fill="#2f8f46"/><rect x="49" y="146" width="12" height="5" fill="#2f8f46"/>
+<rect x="34" y="160" width="28" height="5" fill="#c96a40"/><rect x="36" y="165" width="24" height="21" fill="#b5532f"/>
+
+<!-- cat -->
+<rect class="tail" x="364" y="205" width="16" height="4" fill="#e0913f"/>
+<rect x="376" y="198" width="46" height="15" fill="#e0913f"/><rect x="384" y="198" width="4" height="15" fill="#b8702b"/><rect x="394" y="198" width="4" height="15" fill="#b8702b"/><rect x="404" y="198" width="4" height="15" fill="#b8702b"/>
+<rect x="416" y="191" width="18" height="16" fill="#e0913f"/>
+<rect x="416" y="187" width="4" height="5" fill="#e0913f"/><rect x="430" y="187" width="4" height="5" fill="#e0913f"/>
+<rect x="420" y="198" width="4" height="1" fill="#1d1d1d"/><rect x="428" y="198" width="4" height="1" fill="#1d1d1d"/><rect x="425" y="201" width="2" height="2" fill="#f2a6a6"/>
+<text class="zz" x="440" y="184" font-size="11" font-weight="700" fill="#aab3d0">Z</text>
+<text class="zz" x="450" y="172" font-size="8" font-weight="700" fill="#aab3d0" style="animation-delay:-2s">z</text>
+
+<text x="470" y="233" font-size="6" text-anchor="end" fill="#8d97b8" opacity=".8">%s</text>
+</g>
+</svg>
+""" % (css, wall, sky, "".join(weather_bits), escape(BANNER_NAME), hour, hour + 360, minute, minute + 360,
+       "".join(books), glow, text_a, text_b, escape(place))
+
+
+def card_open(w, h, extra=""):
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img">'
+            '<style>text{font-family:%s}%s</style>\n'
+            '<rect x=".5" y=".5" width="%d" height="%d" rx="8" fill="#0d1420" stroke="#1f2c40"/>\n') % (w, h, w, h, FONT, extra, w - 1, h - 1)
+
+
+def about_card(data, working_on, avatar_b64):
+    meta = "%s · %d followers · %d repositories · ★ %d stars" % (LOCATION, data["followers"], data["repos"], data["stars"])
+    bio = BIO + (" Working on %s right now." % working_on if working_on else "")
+    lines = textwrap.wrap(bio, 92)[:2]
+    bio_svg = "".join('<text x="24" y="%d" font-size="11" fill="#aab4c8">%s</text>' % (74 + i * 15, escape(l)) for i, l in enumerate(lines))
+    if avatar_b64:
+        avatar = '<image href="data:image/png;base64,%s" x="728" y="20" width="80" height="80" preserveAspectRatio="xMidYMid slice" style="image-rendering:pixelated"/>' % avatar_b64
+    else:
+        avatar = identicon(USER, 728, 20, 10)
+    return (card_open(830, 120) +
+            '<text x="24" y="26" font-size="10" letter-spacing="2" fill="#3fb950">&gt; ABOUT</text>\n'
+            '<text x="24" y="56" font-size="22" font-weight="700" fill="#f0f6fc">%s</text>\n%s\n'
+            '<text x="24" y="%d" font-size="10" fill="#6b7890">%s</text>\n'
+            '<rect x="725" y="17" width="86" height="86" fill="none" stroke="#d0d7de" stroke-width="2"/>\n%s\n</svg>\n'
+            ) % (escape(DISPLAY_NAME), bio_svg, 74 + len(lines) * 15 + 8, escape(meta), avatar)
+
+
+def stats_card(data, best):
+    items = [(str(data["commits"]), "COMMITS"), (str(data["prs"]), "PULL REQS"), (str(data["stars"]), "STARS"), ("%dD" % best, "BEST STREAK")]
+    svg = card_open(830, 70)
+    for i, (num, label) in enumerate(items):
+        x = 32 + i * 200
+        svg += '<text x="%d" y="38" font-size="28" font-weight="700" fill="#f0f6fc">%s</text>\n<text x="%d" y="56" font-size="9" letter-spacing="1.5" fill="#6b7890">%s</text>\n' % (x, escape(num), x, label)
+        if i:
+            svg += '<rect x="%d" y="14" width="1" height="42" fill="#1f2c40"/>\n' % (x - 16)
+    return svg + "</svg>\n"
+
+
+def section_header(label):
+    w = 14 + len(label) * 14
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 30" width="830" height="30" role="img" aria-label="%s">'
+            '<style>text{font-family:%s}</style>'
+            '<text x="4" y="21" font-size="14" letter-spacing="3" fill="#3fb950">&gt; %s</text>'
+            '<line x1="%d" y1="16" x2="826" y2="16" stroke="#2a3a52" stroke-width="1" stroke-dasharray="2 4"/></svg>\n'
+            ) % (escape(label), FONT, escape(label), w + 40)
+
+
+def identicon(name, x, y, cell):
+    h = hashlib.sha256(name.encode()).digest()
+    hue = h[0] / 255
+    bg = hex_from_hls(hue, 0.18, 0.5)
+    c1 = hex_from_hls(hue, 0.58, 0.7)
+    c2 = hex_from_hls((hue + 0.08) % 1, 0.42, 0.7)
+    out = '<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (x, y, cell * 8, cell * 8, bg)
+    for r in range(8):
+        for c in range(4):
+            bit = (h[1 + r] >> c) & 1
+            if bit:
+                col = c1 if (h[9 + r] >> c) & 1 else c2
+                for cx in (c, 7 - c):
+                    out += '<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (x + cx * cell, y + r * cell, cell, cell, col)
+    return '<g shape-rendering="crispEdges">%s</g>' % out
+
+
+def project_card(p):
+    desc = textwrap.wrap(p["desc"], 50)
+    if len(desc) > 3:
+        desc = desc[:3]
+        desc[-1] = trunc(desc[-1] + " …", 50)
+    desc_svg = "".join('<text x="92" y="%d" font-size="9" fill="#8b96a9">%s</text>' % (44 + i * 12, escape(l)) for i, l in enumerate(desc))
+    svg = card_open(410, 96)
+    svg += identicon(p["name"], 14, 16, 8) + "\n"
+    svg += '<text x="92" y="28" font-size="12" font-weight="700" fill="#f0f6fc">%s</text>\n%s\n' % (escape(trunc(p["name"], 30)), desc_svg)
+    svg += '<text x="92" y="86" font-size="9" fill="#e3b341">★ %d</text>\n' % p["stars"]
+    if p["lang"]:
+        svg += ('<rect x="%d" y="78" width="8" height="8" fill="%s"/><text x="394" y="86" font-size="9" text-anchor="end" fill="#8b96a9">%s</text>\n'
+                % (394 - 8 - 6 - int(len(p["lang"]) * 5.4), lang_color(p["lang"]), escape(p["lang"])))
+    return svg + "</svg>\n"
+
+
+def activity_card(weeks, cur, best, total):
+    levels = ["#131c2b", "#0e4429", "#006d32", "#26a641", "#39d353"]
+    mx = max([c for w in weeks for _, c in w] + [1])
+
+    def lvl(c):
+        if c <= 0:
+            return 0
+        return min(4, 1 + int(3 * (c - 1) / max(mx - 1, 1) + 0.0001) if mx > 1 else 1)
+
+    weeks = weeks[-52:]
+    svg = card_open(830, 134)
+    svg += '<text x="24" y="26" font-size="10" letter-spacing="2" fill="#3fb950">&gt; ACTIVITY</text>\n'
+    for wi, w in enumerate(weeks):
+        for wd, c in w:
+            svg += '<rect x="%d" y="%d" width="8" height="8" fill="%s"/>' % (24 + wi * 10, 40 + wd * 11, levels[lvl(c)])
+    svg += "\n"
+    blocks = [("CURRENT STREAK", "%d days" % cur), ("BEST STREAK", "%d days" % best), ("THIS YEAR", str(total))]
+    for i, (lab, val) in enumerate(blocks):
+        y = 48 + i * 32
+        svg += '<text x="640" y="%d" font-size="8" letter-spacing="1.5" fill="#6b7890">%s</text><text x="640" y="%d" font-size="15" font-weight="700" fill="#f0f6fc">%s</text>\n' % (y, lab, y + 15, escape(val))
+    return svg + "</svg>\n"
+
+
+# ------------------------------------------------------------------ main
+def main():
+    offline = "--offline" in sys.argv
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    now = datetime.now(TZ)
+
+    data = sample_data()
+    if not offline:
+        try:
+            data = load_github(token)
+        except Exception as exc:
+            print("warn: GitHub stats unavailable, using sample data:", exc)
+    weather = ("clear", True, 30)
+    if not offline:
+        try:
+            weather = load_weather()
+        except Exception as exc:
+            print("warn: weather unavailable:", exc)
+    projects = load_projects(token, offline)
+
+    commits = sorted((c for p in projects for c in [(d, "%s: %s" % (p["name"], m)) for d, m in p["commits"]]), reverse=True)
+    lines = [m for _, m in commits[:10]]
+    if not lines:
+        lines = ["RepairShop: feat: add warranty lookup", "RepairShop: fix: ticket status filter",
+                 "SAP: feat: vault auto-lock timer", "SAP: docs: update README", "PPE.LandingPage: fix: hotline number",
+                 "my-portfolio: feat: case study page", "RepairShop: refactor: service layer", "SAP: test: crypto round-trip"]
+    working_on = lines[0].split(":")[0] if lines and ":" in lines[0] else None
+
+    avatar_b64 = None
+    if not offline and data.get("avatar_url"):
+        try:
+            url = data["avatar_url"] + ("&" if "?" in data["avatar_url"] else "?") + "s=24"
+            avatar_b64 = base64.b64encode(http(url, raw=True)).decode()
+        except Exception as exc:
+            print("warn: avatar unavailable:", exc)
+
+    cur, best, total = streaks(data["weeks"])
+
+    write("pixel-room.svg", pixel_room(weather, lines, data["langs"], now))
+    write("about.svg", about_card(data, working_on, avatar_b64))
+    write("stats.svg", stats_card(data, best))
+    write("section-projects.svg", section_header("PROJECTS"))
+    for p in projects:
+        write("project-%s.svg" % p["name"].lower().replace(".", "-"), project_card(p))
+    write("activity.svg", activity_card(data["weeks"], cur, best, total))
+
+
+if __name__ == "__main__":
+    main()
