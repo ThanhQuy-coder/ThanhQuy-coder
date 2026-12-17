@@ -6,8 +6,8 @@
 <clipPath id="round"><rect width="480" height="240" rx="10"/></clipPath>
 <style>
     text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace}
-    .scroll{animation:scroll 16s linear infinite}
-    @keyframes scroll{from{transform:translateY(0)}to{transform:translateY(-64px)}}
+    .scroll{animation:scroll 20s linear infinite}
+    @keyframes scroll{from{transform:translateY(0)}to{transform:translateY(-80px)}}
     .cli-scroll{animation:cliScroll 18s linear infinite}
     @keyframes cliScroll{from{transform:translateY(0)}to{transform:translateY(-84px)}}
     .cursor{animation:blink 1s steps(1) infinite}
@@ -50,7 +50,7 @@
     </style>
 </defs>
 <g clip-path="url(#round)">
-<rect width="480" height="240" fill="#2a3250"/>
+<rect width="480" height="240" fill="#141a2c"/>
 <rect y="0" width="480" height="6" fill="#000" opacity=".15"/>
 <rect y="186" width="480" height="4" fill="#3b2616"/>
 <rect y="190" width="480" height="50" fill="#5b3a24"/>
@@ -59,8 +59,8 @@
 
 <!-- window -->
 <rect x="18" y="34" width="108" height="84" fill="#3b4260"/>
-<rect x="24" y="40" width="96" height="72" fill="#7fb8ec"/>
-<g clip-path="url(#win)"><circle cx="100" cy="58" r="9" fill="#ffd84d"/></g>
+<rect x="24" y="40" width="96" height="72" fill="#1a2038"/>
+<g clip-path="url(#win)"><g class="drift" style="animation-duration:14s;animation-delay:0s" fill="#3a4466"><rect x="34" y="48" width="18" height="6"/><rect x="26" y="53" width="34" height="8"/><rect x="30" y="60" width="10" height="5"/></g><g class="drift" style="animation-duration:18s;animation-delay:-6s" fill="#3a4466"><rect x="82" y="66" width="18" height="6"/><rect x="74" y="71" width="34" height="8"/><rect x="78" y="78" width="10" height="5"/></g></g>
 <rect x="70" y="40" width="4" height="72" fill="#3b4260"/>
 <rect x="28" y="44" width="4" height="22" fill="#ffffff" opacity=".12"/><rect x="78" y="44" width="4" height="22" fill="#ffffff" opacity=".12"/>
 <rect x="12" y="118" width="120" height="6" fill="#5b4630"/><rect x="12" y="118" width="120" height="2" fill="#7a5d3c"/>
@@ -76,14 +76,14 @@
 <circle cx="398" cy="40" r="15" fill="#2a2f3b"/><circle cx="398" cy="40" r="12" fill="#ece6d4"/>
 <rect x="397" y="29" width="2" height="2" fill="#2a2f3b"/><rect x="407" y="39" width="2" height="2" fill="#2a2f3b"/><rect x="397" y="49" width="2" height="2" fill="#2a2f3b"/><rect x="387" y="39" width="2" height="2" fill="#2a2f3b"/><rect x="403" y="32" width="1" height="1" fill="#7c7a70"/><rect x="406" y="35" width="1" height="1" fill="#7c7a70"/><rect x="406" y="45" width="1" height="1" fill="#7c7a70"/><rect x="403" y="48" width="1" height="1" fill="#7c7a70"/><rect x="393" y="48" width="1" height="1" fill="#7c7a70"/><rect x="390" y="45" width="1" height="1" fill="#7c7a70"/><rect x="390" y="35" width="1" height="1" fill="#7c7a70"/><rect x="393" y="32" width="1" height="1" fill="#7c7a70"/>
 <g transform="translate(398,40)">
-<g transform="rotate(44.2)"><g class="clk-h"><line x1="0" y1="1.5" x2="0" y2="-7.5" stroke="#1d1d1d" stroke-width="2" stroke-linecap="round"/></g></g>
-<g transform="rotate(170.8)"><g class="clk-m"><line x1="0" y1="2" x2="0" y2="-10" stroke="#2a2f3b" stroke-width="1.4" stroke-linecap="round"/></g></g>
-<g transform="rotate(168.0)"><g class="clk-s"><line x1="0" y1="2.5" x2="0" y2="-10.5" stroke="#c0392b" stroke-width="0.9"/></g></g>
+<g transform="rotate(46.6)"><g class="clk-h"><line x1="0" y1="1.5" x2="0" y2="-7.5" stroke="#1d1d1d" stroke-width="2" stroke-linecap="round"/></g></g>
+<g transform="rotate(199.4)"><g class="clk-m"><line x1="0" y1="2" x2="0" y2="-10" stroke="#2a2f3b" stroke-width="1.4" stroke-linecap="round"/></g></g>
+<g transform="rotate(84.0)"><g class="clk-s"><line x1="0" y1="2.5" x2="0" y2="-10.5" stroke="#c0392b" stroke-width="0.9"/></g></g>
 <circle cx="0" cy="0" r="1.4" fill="#c0392b"/>
 </g>
 
 <!-- bookshelf -->
-<rect x="346" y="48" width="9" height="34" fill="#9b4fc4"/><rect x="346" y="52" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="357" y="54" width="9" height="28" fill="#3178c6"/><rect x="357" y="58" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="368" y="46" width="9" height="36" fill="#f0c83c"/><rect x="368" y="50" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="379" y="52" width="9" height="30" fill="#f1e05a"/><rect x="379" y="56" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="390" y="49" width="9" height="33" fill="#e34c26"/><rect x="390" y="53" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="401" y="55" width="9" height="27" fill="#7a54b8"/><rect x="401" y="59" width="9" height="2" fill="#ffffff" opacity=".35"/>
+<rect x="346" y="48" width="9" height="34" fill="#9b4fc4"/><rect x="346" y="52" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="357" y="54" width="9" height="28" fill="#f0c83c"/><rect x="357" y="58" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="368" y="46" width="9" height="36" fill="#3178c6"/><rect x="368" y="50" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="379" y="52" width="9" height="30" fill="#7a54b8"/><rect x="379" y="56" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="390" y="49" width="9" height="33" fill="#e34c26"/><rect x="390" y="53" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="401" y="55" width="9" height="27" fill="#f1e05a"/><rect x="401" y="59" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="412" y="47" width="9" height="35" fill="#ad60d1"/><rect x="412" y="51" width="9" height="2" fill="#ffffff" opacity=".35"/><rect x="423" y="53" width="9" height="29" fill="#f34b7d"/><rect x="423" y="57" width="9" height="2" fill="#ffffff" opacity=".35"/>
 <rect x="340" y="82" width="116" height="5" fill="#7a4f27"/><rect x="340" y="82" width="116" height="2" fill="#97663a"/>
 <rect x="340" y="124" width="116" height="5" fill="#7a4f27"/><rect x="340" y="124" width="116" height="2" fill="#97663a"/>
 <rect x="436" y="108" width="14" height="16" fill="#3b4260"/><rect x="438" y="104" width="10" height="4" fill="#4a5578"/>
@@ -93,14 +93,14 @@
 <rect x="211" y="171" width="4" height="15" fill="#1c1f28"/><rect x="199" y="186" width="28" height="3" fill="#1c1f28"/>
 
 <!-- lamp glow + lamp -->
-<polygon points="98,112 120,112 152,144 88,144" fill="#ffd966" opacity=".05"/>
+<polygon points="98,112 120,112 152,144 88,144" fill="#ffd966" opacity=".13"/>
 <rect x="100" y="140" width="16" height="4" fill="#2a2f3b"/><rect x="107" y="112" width="3" height="28" fill="#2a2f3b"/>
 <polygon points="96,100 122,100 116,112 102,112" fill="#f2c94c"/><rect x="96" y="98" width="26" height="3" fill="#d9a92a"/>
 
 <!-- left monitor (commits) -->
 <rect x="128" y="64" width="106" height="68" fill="#2a2f3b"/>
 <rect x="133" y="69" width="96" height="58" fill="#07110c"/>
-<g clip-path="url(#scr)"><g class="scroll" font-size="5.5" fill="#4ade80" transform="translate(134,70)"><text x="3" y="8" opacity="1">RepairShop: feat: add warr…</text><text x="3" y="16" opacity=".75">RepairShop: fix: ticket st…</text><text x="3" y="24" opacity="1">SAP: feat: vault auto-lock…</text><text x="3" y="32" opacity=".75">SAP: docs: update README</text><text x="3" y="40" opacity="1">PPE.LandingPage: fix: hotl…</text><text x="3" y="48" opacity=".75">my-portfolio: feat: case s…</text><text x="3" y="56" opacity="1">RepairShop: refactor: serv…</text><text x="3" y="64" opacity=".75">SAP: test: crypto round-tr…</text><text x="3" y="72" opacity="1">RepairShop: feat: add warr…</text><text x="3" y="80" opacity=".75">RepairShop: fix: ticket st…</text><text x="3" y="88" opacity="1">SAP: feat: vault auto-lock…</text><text x="3" y="96" opacity=".75">SAP: docs: update README</text><text x="3" y="104" opacity="1">PPE.LandingPage: fix: hotl…</text><text x="3" y="112" opacity=".75">my-portfolio: feat: case s…</text><text x="3" y="120" opacity="1">RepairShop: refactor: serv…</text><text x="3" y="128" opacity=".75">SAP: test: crypto round-tr…</text></g></g>
+<g clip-path="url(#scr)"><g class="scroll" font-size="5.5" fill="#4ade80" transform="translate(134,70)"><text x="3" y="8" opacity="1">my-portfolio: Merge branch…</text><text x="3" y="16" opacity=".75">my-portfolio: feat(ui): re…</text><text x="3" y="24" opacity="1">PPE.LandingPage: docs: add…</text><text x="3" y="32" opacity=".75">SAP: Merge pull request #5…</text><text x="3" y="40" opacity="1">SAP: fix(startup,perf): re…</text><text x="3" y="48" opacity=".75">my-portfolio: Merge pull r…</text><text x="3" y="56" opacity="1">my-portfolio: Chore: Updat…</text><text x="3" y="64" opacity=".75">my-portfolio: chore(deploy…</text><text x="3" y="72" opacity="1">SAP: Merge branch &#x27;main&#x27; o…</text><text x="3" y="80" opacity=".75">SAP: docs: update README.m…</text><text x="3" y="88" opacity="1">my-portfolio: Merge branch…</text><text x="3" y="96" opacity=".75">my-portfolio: feat(ui): re…</text><text x="3" y="104" opacity="1">PPE.LandingPage: docs: add…</text><text x="3" y="112" opacity=".75">SAP: Merge pull request #5…</text><text x="3" y="120" opacity="1">SAP: fix(startup,perf): re…</text><text x="3" y="128" opacity=".75">my-portfolio: Merge pull r…</text><text x="3" y="136" opacity="1">my-portfolio: Chore: Updat…</text><text x="3" y="144" opacity=".75">my-portfolio: chore(deploy…</text><text x="3" y="152" opacity="1">SAP: Merge branch &#x27;main&#x27; o…</text><text x="3" y="160" opacity=".75">SAP: docs: update README.m…</text></g></g>
 <rect x="133" y="69" width="96" height="58" fill="#4ade80" opacity=".04"/>
 <rect x="228" y="129" width="2" height="2" fill="#4ade80"/>
 <rect x="176" y="132" width="10" height="9" fill="#2a2f3b"/><rect x="166" y="140" width="30" height="4" fill="#2a2f3b"/>
@@ -138,6 +138,6 @@
 <!-- cat -->
 <rect class="tail" x="364" y="205" width="16" height="4" fill="#e0913f"/><rect x="376" y="198" width="46" height="15" fill="#e0913f"/><rect x="384" y="198" width="4" height="15" fill="#b8702b"/><rect x="394" y="198" width="4" height="15" fill="#b8702b"/><rect x="404" y="198" width="4" height="15" fill="#b8702b"/><rect x="416" y="191" width="18" height="16" fill="#e0913f"/><rect x="416" y="187" width="4" height="5" fill="#e0913f"/><rect x="430" y="187" width="4" height="5" fill="#e0913f"/><rect x="420" y="198" width="4" height="1" fill="#1d1d1d"/><rect x="428" y="198" width="4" height="1" fill="#1d1d1d"/><rect x="425" y="201" width="2" height="2" fill="#f2a6a6"/><text class="zz" x="440" y="184" font-size="11" font-weight="700" fill="#aab3d0">Z</text><text class="zz" x="450" y="172" font-size="8" font-weight="700" fill="#aab3d0" style="animation-delay:-2s">z</text>
 
-<text x="470" y="233" font-size="6" text-anchor="end" fill="#8d97b8" opacity=".8">Ho Chi Minh City · 01:28 ICT · 30°C · clear</text>
+<text x="470" y="233" font-size="6" text-anchor="end" fill="#8d97b8" opacity=".8">Ho Chi Minh City · 01:33 ICT · 28°C · cloudy</text>
 </g>
 </svg>
