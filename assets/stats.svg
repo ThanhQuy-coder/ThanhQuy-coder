@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 70" width="830" height="70" role="img"><style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace}</style>
 <rect x=".5" y=".5" width="829" height="69" rx="8" fill="#0d1420" stroke="#1f2c40"/>
-<text x="32" y="38" font-size="28" font-weight="700" fill="#f0f6fc">265</text>
+<text x="32" y="38" font-size="28" font-weight="700" fill="#f0f6fc">259</text>
 <text x="32" y="56" font-size="9" letter-spacing="1.5" fill="#6b7890">COMMITS</text>
 <text x="232" y="38" font-size="28" font-weight="700" fill="#f0f6fc">9</text>
 <text x="232" y="56" font-size="9" letter-spacing="1.5" fill="#6b7890">PULL REQS</text>
