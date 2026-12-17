@@ -36,14 +36,16 @@ This is the **Special GitHub Profile Repository** (`ThanhQuy-coder/ThanhQuy-code
 ## 4. `assets/pixel-room.svg` Architecture
 - **Canvas**: `viewBox="0 0 480 240"`, rendered at `830×415` with `shape-rendering="crispEdges"` and rounded outer clip (`#round`).
 - **Scene Zones**:
-  - **Weather Window (`#win`, `x=18..126`)**: Switches wall (`#2a3250` day / `#141a2c` night) and sky palette by `is_day` and Open-Meteo condition (`clear`, `cloudy`, `rain`, `storm`, `snow`) with CSS cloud drift, rain drops, lightning flash, snow flakes, or twinkling stars.
+  - **Weather Window (`#win`, `x=18..126`)**: Uses 4 deterministic `UTC+7` time phases (`time_phase(now.hour)`) driving wall color, lamp glow, sky palette, and celestial visuals — `dawn` (`06:00–07:59` sunrise gradient & low rising sun), `day` (`08:00–14:59` bright sky & high sun), `afternoon` (`15:00–17:59` warm golden-hour gradient & setting sun), and `night` (`18:00–05:59` dark sky, crescent moon, and twinkling stars) — layered beneath live Open-Meteo weather overlays (`clear`, `cloudy`, `rain`, `storm`, `snow`).
   - **Wall Banner Plaque (`x=136..370`)**: Displays `ENGLISH IS KEY TO SUCCESS` in uppercase pixel-plaque styling.
   - **Near-Real-Time Wall Clock (`cx=398, cy=40`)**: 12 hour marks with CSS-animated hour (`.clk-h`), minute (`.clk-m`), and ticking second (`.clk-s`) hands initialized to the exact UTC+7 sync timestamp, paired with a digital `HH:MM ICT` readout in the bottom-right status footer (`Ho Chi Minh City · HH:MM ICT · XX°C · <kind>`).
   - **Bookshelf (`x=340..456`)**: Renders one color-coded pixel book per top GitHub language (`LANG_COLORS` + deterministic hash fallback).
-  - **Dual-Monitor Desk (`x=96..348`)**:
-    - **Left Monitor (`#scr`, `x=128..234`)**: Green-on-dark commit terminal scrolling recent repository commit messages.
-    - **Right Monitor (`#cli`, `x=240..330`)**: DevOps/Backend Linux shell (`quy@linux:~`) with window control dots, color-coded scrolling commands (`docker ps`, `dotnet test`, `kubectl get pods`, `psql`, `git status`), and a pinned interactive prompt with a blinking cursor (`.cursor`).
-    - **Accessories**: Desk lamp with day/night glow cone, keyboard, mouse, and steaming coffee mug on the right desk edge.
+  - **Single Always-On Linux Terminal (`x=128..324`)**:
+    - **Header & Always-On Indicator**: `quy@linux:~` title bar with window control dots and green power LED.
+    - **Centered ASCII Art Banner (`#mon`)**: 5-row Pure-ASCII FIGlet `small` `ThanhQuy-coder` banner pinned in cyan/teal/green (`xml:space="preserve"`).
+    - **Unified Scrolling Feed (`#scr`)**: Scrolls DevOps/Backend CLI commands (`docker ps`, `dotnet test`, `kubectl get pods`, `git log`) together with the latest live repository commits.
+    - **Pinned Prompt Bar**: `quy@linux:~$` with blinking cursor (`.cursor`) and `[ONLINE]` status indicator.
+    - **Desk Accessories**: Desk lamp with phase-aware glow cone, keyboard, mouse, and steaming coffee mug on the right desk edge.
   - **Time-Aware Tabby Cat (`UTC+7`)**:
     - **Morning (`06:00 <= hour < 12:00`)**: Awake orange tabby patrolling horizontally across the foreground wooden floor (`x=82..402`, 24s cycle) with stepping legs (`.paw-a`/`.paw-b`), body bob (`.cat-body`), raised wagging tail (`.tail-up`), blinking eyes (`.cat-eye`), and instant `steps(1)` horizontal flip at turnarounds (`.cat-flip`).
     - **Outside Morning (`12:00–05:59`)**: Curled sleeping tabby at `x=364..434` with gentle tail wag (`.tail`) and rising `Z`/`z` particles (`.zz`).

@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/pixel-room.svg" width="830" alt="Animated pixel room: Ho Chi Minh City weather window, ENGLISH IS KEY TO SUCCESS sign, near-real-time ICT clock, dual monitors (latest commits and running Linux CLI), language bookshelf, and a cat that patrols the floor in the morning." />
+  <img src="assets/pixel-room.svg" width="830" alt="Animated pixel room: 4-phase Ho Chi Minh City weather window (dawn, day, afternoon, night), ENGLISH IS KEY TO SUCCESS sign, near-real-time ICT clock, always-on Linux terminal with ThanhQuy-coder ASCII art banner and commits, language bookshelf, and a cat that patrols the floor in the morning." />
 </p>
 
 <p align="center">
-  The window reflects the weather in Ho Chi Minh City and the clock syncs to ICT every 30 minutes.<br />
-  Dual monitors stream my latest commits alongside a Linux CLI; the cat patrols the floor in the morning and naps afterward.
+  The window shifts through dawn, day, afternoon, and night with live Ho Chi Minh City weather, while the clock syncs to ICT every 30 minutes.<br />
+  The always-on Linux terminal displays my <code>ThanhQuy-coder</code> ASCII banner, CLI activity, and latest commits; the cat patrols in the morning and naps afterward.
 </p>
 
 <p align="center">

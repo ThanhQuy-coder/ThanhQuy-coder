@@ -197,16 +197,53 @@ def streaks(weeks):
 
 
 # ================================================================ SVGs
+ASCII_BANNER = (
+    r" _____  _                 _     ___                              _           ",
+    r"|_   _|| |_   __ _  _ _  | |_  / _ \  _  _  _  _     __  ___  __| | ___  _ _ ",
+    r"  | |  | ' \ / _` || ' \ | ' \| (_) || || || || |---/ _|/ _ \/ _` |/ -_)| '_|",
+    r"  |_|  |_||_|\__,_||_||_||_||_|\__\_\ \_,_| \_, |   \__|\___/\__,_|\___||_|  ",
+    r"                                            |__/                             ",
+)
+ASCII_BANNER_COLORS = ("#38bdf8", "#38bdf8", "#2dd4bf", "#4ade80", "#4ade80")
+
+
+def time_phase(hour):
+    if 6 <= hour < 8:
+        return "dawn"       # 06:00-07:59
+    if 8 <= hour < 15:
+        return "day"        # 08:00-14:59
+    if 15 <= hour < 18:
+        return "afternoon"  # 15:00-17:59
+    return "night"          # 18:00-05:59
+
+
 def pixel_room(weather, lines, langs, now):
-    kind, is_day, temp = weather
-    wall = "#2a3250" if is_day else "#141a2c"
+    kind, _is_day, temp = weather
+    phase = time_phase(now.hour)
+    wall = {
+        "night": "#141a2c",
+        "dawn": "#232844",
+        "day": "#2a3250",
+        "afternoon": "#2c2640",
+    }[phase]
+    lamp_opacity = {
+        "night": ".15",
+        "dawn": ".08",
+        "day": ".04",
+        "afternoon": ".10",
+    }[phase]
     sky = {
-        True: {"clear": "#7fb8ec", "cloudy": "#9aaec4", "rain": "#6f819b", "storm": "#4b5568", "snow": "#aab8c8"},
-        False: {"clear": "#0f1635", "cloudy": "#1a2038", "rain": "#18203a", "storm": "#10142a", "snow": "#26304a"},
-    }[is_day][kind]
-    cloud_col = "#f4f7fb" if (is_day and kind == "cloudy") else ("#c9d3e0" if is_day else "#3a4466")
+        "night":     {"clear": "#0f1635", "cloudy": "#1a2038", "rain": "#18203a", "storm": "#10142a", "snow": "#26304a"},
+        "dawn":      {"clear": "#4a5182", "cloudy": "#6b6885", "rain": "#555c78", "storm": "#3f435c", "snow": "#7e7d96"},
+        "day":       {"clear": "#7fb8ec", "cloudy": "#9aaec4", "rain": "#6f819b", "storm": "#4b5568", "snow": "#aab8c8"},
+        "afternoon": {"clear": "#5c6794", "cloudy": "#7a738a", "rain": "#5b5c73", "storm": "#434257", "snow": "#8b8396"},
+    }[phase][kind]
     if kind in ("rain", "storm"):
-        cloud_col = "#8793a6" if is_day else "#2c3552"
+        cloud_col = {"night": "#2c3552", "dawn": "#8a7c8f", "day": "#8793a6", "afternoon": "#857580"}[phase]
+    elif kind == "cloudy":
+        cloud_col = {"night": "#3a4466", "dawn": "#f2c6b8", "day": "#f4f7fb", "afternoon": "#f2b98a"}[phase]
+    else:
+        cloud_col = {"night": "#3a4466", "dawn": "#c8a5a8", "day": "#c9d3e0", "afternoon": "#cfb09c"}[phase]
 
     def cloud(x, y, col, dur, delay):
         return ('<g class="drift" style="animation-duration:%ds;animation-delay:%ds" fill="%s">'
@@ -214,13 +251,36 @@ def pixel_room(weather, lines, langs, now):
                 '<rect x="%d" y="%d" width="10" height="5"/></g>') % (dur, delay, col, x + 8, y, x, y + 5, x + 4, y + 12)
 
     weather_bits = []
-    if kind == "clear":
-        if is_day:
-            weather_bits.append('<circle cx="100" cy="58" r="9" fill="#ffd84d"/>')
-        else:
+    if phase == "night":
+        if kind in ("clear", "cloudy"):
+            weather_bits.append('<rect x="24" y="92" width="96" height="20" fill="#182246" opacity=".45"/>')
+        if kind == "clear":
             weather_bits.append('<circle cx="100" cy="56" r="9" fill="#f4f1de"/><circle cx="105" cy="53" r="8" fill="%s"/>' % sky)
             for sx, sy in [(34, 50), (58, 72), (84, 92), (110, 70), (46, 100), (96, 44)]:
                 weather_bits.append('<rect class="twinkle" x="%d" y="%d" width="2" height="2" fill="#fff" style="animation-delay:-%ds"/>' % (sx, sy, (sx * 7) % 5))
+    elif phase == "dawn":
+        if kind == "clear":
+            weather_bits.append('<rect x="24" y="62" width="96" height="18" fill="#9c6a88"/>')
+            weather_bits.append('<rect x="24" y="80" width="96" height="16" fill="#e08e79"/>')
+            weather_bits.append('<rect x="24" y="96" width="96" height="16" fill="#f7c588"/>')
+            weather_bits.append('<rect x="98" y="48" width="2" height="2" fill="#fff" opacity=".45"/>')
+            weather_bits.append('<rect x="110" y="56" width="2" height="2" fill="#fff" opacity=".45"/>')
+            weather_bits.append('<circle cx="48" cy="100" r="13" fill="#ffe194" opacity=".35"/><circle cx="48" cy="100" r="9" fill="#ffcf66"/>')
+        else:
+            weather_bits.append('<rect x="24" y="88" width="96" height="24" fill="#c98f82" opacity=".35"/>')
+    elif phase == "day":
+        if kind == "clear":
+            weather_bits.append('<rect x="24" y="92" width="96" height="20" fill="#a8d5f7" opacity=".45"/>')
+            weather_bits.append('<circle cx="100" cy="56" r="12" fill="#ffe885" opacity=".25"/><circle cx="100" cy="56" r="9" fill="#ffd84d"/>')
+    else:  # afternoon (15:00-17:59)
+        if kind == "clear":
+            weather_bits.append('<rect x="24" y="60" width="96" height="18" fill="#b86b64"/>')
+            weather_bits.append('<rect x="24" y="78" width="96" height="18" fill="#e38b4f"/>')
+            weather_bits.append('<rect x="24" y="96" width="96" height="16" fill="#f5b85b"/>')
+            weather_bits.append('<circle cx="96" cy="94" r="13" fill="#ffae42" opacity=".35"/><circle cx="96" cy="94" r="9" fill="#ff7b3b"/>')
+        else:
+            weather_bits.append('<rect x="24" y="88" width="96" height="24" fill="#d98c5f" opacity=".35"/>')
+
     if kind in ("cloudy", "rain", "storm", "snow"):
         weather_bits.append(cloud(26, 48, cloud_col, 14, 0))
         weather_bits.append(cloud(74, 66, cloud_col, 18, -6))
@@ -235,43 +295,38 @@ def pixel_room(weather, lines, langs, now):
             x = 28 + (i * 7) % 90
             weather_bits.append('<rect class="flake" x="%d" y="40" width="2" height="2" fill="#fff" style="animation-delay:-%.2fs"/>' % (x, (i * 0.5) % 5))
 
-    # left monitor text (GitHub commits)
-    lines = [trunc(l, 27) for l in lines] or ["git log --oneline"]
-    while len(lines) < 8:
-        lines = lines + lines
-    lines = lines[:10]
-    lh = 8
-    total = lh * len(lines)
-    text_a = "".join('<text x="3" y="%d" opacity="%s">%s</text>' % (lh * (i + 1), "1" if i % 2 == 0 else ".75", escape(l)) for i, l in enumerate(lines))
-    text_b = "".join('<text x="3" y="%d" opacity="%s">%s</text>' % (total + lh * (i + 1), "1" if i % 2 == 0 else ".75", escape(l)) for i, l in enumerate(lines))
+    # single always-on monitor: centered ASCII Art Banner + scrolling CLI & live commits
+    banner_svg = "".join(
+        '<text x="142" y="%.1f" font-size="3.6" font-weight="700" fill="%s" xml:space="preserve">%s</text>'
+        % (74.0 + i * 4.2, ASCII_BANNER_COLORS[i], escape(row))
+        for i, row in enumerate(ASCII_BANNER)
+    )
 
-    # right monitor text (Linux DevOps/Backend CLI)
-    cli_lines = [
+    commit_lines = [trunc(l, 52) for l in lines[:6]] or ["git log --oneline"]
+    term_lines = [
         [("#4ade80", "$ "), ("#e2e8f0", "docker ps --format")],
-        [("#38bdf8", "repairshop-api "), ("#4ade80", "Up 4h")],
-        [("#38bdf8", "postgres:16    "), ("#4ade80", "Up 4h")],
+        [("#38bdf8", "repairshop-api "), ("#4ade80", "Up 4h"), ("#64748b", " · "), ("#38bdf8", "postgres:16 "), ("#4ade80", "Up 4h")],
         [("#4ade80", "$ "), ("#e2e8f0", "dotnet test -q")],
         [("#4ade80", "Passed! "), ("#94a3b8", "42/42 (0.8s)")],
         [("#4ade80", "$ "), ("#e2e8f0", "kubectl get pods")],
-        [("#cbd5e1", "api-7d9f  "), ("#4ade80", "1/1 Running")],
-        [("#cbd5e1", "worker-2a "), ("#4ade80", "1/1 Running")],
-        [("#4ade80", "$ "), ("#e2e8f0", "psql -c '\\dt'")],
-        [("#facc15", "public "), ("#94a3b8", "| tickets, users")],
-        [("#4ade80", "$ "), ("#e2e8f0", "git status -sb")],
-        [("#38bdf8", "## main "), ("#4ade80", "[clean]")],
+        [("#cbd5e1", "api-7d9f "), ("#4ade80", "1/1 Running"), ("#64748b", " · "), ("#cbd5e1", "worker-2a "), ("#4ade80", "1/1 Running")],
+        [("#4ade80", "$ "), ("#e2e8f0", "git log --oneline -n %d" % len(commit_lines))],
     ]
-    cli_lh = 7
-    cli_total = cli_lh * len(cli_lines)
+    for c_line in commit_lines:
+        term_lines.append([("#facc15", "* "), ("#4ade80", c_line)])
 
-    def render_cli_block(offset_y):
+    lh = 7
+    total = lh * len(term_lines)
+
+    def render_term_block(offset_y):
         parts = []
-        for idx, spans in enumerate(cli_lines):
+        for idx, spans in enumerate(term_lines):
             tspans = "".join('<tspan fill="%s">%s</tspan>' % (col, escape(txt)) for col, txt in spans)
-            parts.append('<text x="2" y="%d">%s</text>' % (offset_y + cli_lh * (idx + 1), tspans))
+            parts.append('<text x="2" y="%d">%s</text>' % (offset_y + lh * (idx + 1), tspans))
         return "".join(parts)
 
-    cli_a = render_cli_block(0)
-    cli_b = render_cli_block(cli_total)
+    term_a = render_term_block(0)
+    term_b = render_term_block(total)
 
     # books (one per language)
     books = []
@@ -335,16 +390,14 @@ def pixel_room(weather, lines, langs, now):
         cat_desc = "a sleeping cat"
 
     aria_label = (
-        "Animated pixel room: weather window, ENGLISH IS KEY TO SUCCESS sign, near-real-time clock, "
-        "dual monitors with scrolling commits and a running Linux CLI, a bookshelf with one book per language and %s"
-    ) % cat_desc
+        "Animated pixel room: %s weather window, ENGLISH IS KEY TO SUCCESS sign, near-real-time clock, "
+        "always-on Linux terminal with ThanhQuy-coder ASCII art banner, CLI and commits, a bookshelf with one book per language and %s"
+    ) % (phase, cat_desc)
 
     css = """
     text{font-family:%s}
     .scroll{animation:scroll %ds linear infinite}
     @keyframes scroll{from{transform:translateY(0)}to{transform:translateY(-%dpx)}}
-    .cli-scroll{animation:cliScroll 18s linear infinite}
-    @keyframes cliScroll{from{transform:translateY(0)}to{transform:translateY(-%dpx)}}
     .cursor{animation:blink 1s steps(1) infinite}
     @keyframes blink{0%%,49%%{opacity:1}50%%,100%%{opacity:0}}
     .clk-h{animation:spin 43200s linear infinite}
@@ -382,15 +435,15 @@ def pixel_room(weather, lines, langs, now):
     .steam{animation:steam 3s ease-in infinite;opacity:0}
     @keyframes steam{0%%{opacity:0;transform:translateY(0)}30%%{opacity:.7}100%%{opacity:0;transform:translateY(-10px)}}
     @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-    """ % (FONT, total // 4 or 1, total, cli_total)
+    """ % (FONT, max(total // 4, 14), total)
 
-    glow = '<polygon points="98,112 120,112 152,144 88,144" fill="#ffd966" opacity="%s"/>' % (".05" if is_day else ".13")
+    glow = '<polygon points="98,112 120,112 152,144 88,144" fill="#ffd966" opacity="%s"/>' % lamp_opacity
 
     return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="830" height="415" role="img" aria-label="%s" shape-rendering="crispEdges">
 <defs>
 <clipPath id="win"><rect x="24" y="40" width="96" height="72"/></clipPath>
-<clipPath id="scr"><rect x="134" y="70" width="94" height="55"/></clipPath>
-<clipPath id="cli"><rect x="245" y="77" width="80" height="41"/></clipPath>
+<clipPath id="mon"><rect x="134" y="69" width="184" height="57"/></clipPath>
+<clipPath id="scr"><rect x="135" y="95" width="182" height="23"/></clipPath>
 <clipPath id="round"><rect width="480" height="240" rx="10"/></clipPath>
 <style>%s</style>
 </defs>
@@ -434,45 +487,40 @@ def pixel_room(weather, lines, langs, now):
 <rect x="436" y="108" width="14" height="16" fill="#3b4260"/><rect x="438" y="104" width="10" height="4" fill="#4a5578"/>
 
 <!-- chair -->
-<rect x="198" y="118" width="30" height="44" fill="#232733"/><rect x="196" y="164" width="34" height="7" fill="#2f3441"/>
-<rect x="211" y="171" width="4" height="15" fill="#1c1f28"/><rect x="199" y="186" width="28" height="3" fill="#1c1f28"/>
+<rect x="211" y="118" width="30" height="44" fill="#232733"/><rect x="209" y="164" width="34" height="7" fill="#2f3441"/>
+<rect x="224" y="171" width="4" height="15" fill="#1c1f28"/><rect x="212" y="186" width="28" height="3" fill="#1c1f28"/>
 
 <!-- lamp glow + lamp -->
 %s
 <rect x="100" y="140" width="16" height="4" fill="#2a2f3b"/><rect x="107" y="112" width="3" height="28" fill="#2a2f3b"/>
 <polygon points="96,100 122,100 116,112 102,112" fill="#f2c94c"/><rect x="96" y="98" width="26" height="3" fill="#d9a92a"/>
 
-<!-- left monitor (commits) -->
-<rect x="128" y="64" width="106" height="68" fill="#2a2f3b"/>
-<rect x="133" y="69" width="96" height="58" fill="#07110c"/>
-<g clip-path="url(#scr)"><g class="scroll" font-size="5.5" fill="#4ade80" transform="translate(134,70)">%s%s</g></g>
-<rect x="133" y="69" width="96" height="58" fill="#4ade80" opacity=".04"/>
-<rect x="228" y="129" width="2" height="2" fill="#4ade80"/>
-<rect x="176" y="132" width="10" height="9" fill="#2a2f3b"/><rect x="166" y="140" width="30" height="4" fill="#2a2f3b"/>
-
-<!-- right monitor (Linux CLI) -->
-<rect x="240" y="66" width="90" height="66" fill="#2a2f3b"/>
-<rect x="244" y="70" width="82" height="58" fill="#0c101a"/>
-<rect x="244" y="70" width="82" height="6" fill="#1c2333"/>
-<rect x="247" y="72" width="2" height="2" fill="#ff5f56"/><rect x="251" y="72" width="2" height="2" fill="#ffbd2e"/><rect x="255" y="72" width="2" height="2" fill="#27c93f"/>
-<text x="323" y="74.8" font-size="4.2" text-anchor="end" fill="#8b9bb4">quy@linux:~</text>
-<g clip-path="url(#cli)"><g class="cli-scroll" font-size="4.8" transform="translate(245,77)">%s%s</g></g>
-<rect x="244" y="118" width="82" height="10" fill="#0c101a"/>
-<rect x="244" y="118" width="82" height="1" fill="#1c2333"/>
-<text x="247" y="125.5" font-size="4.6"><tspan fill="#38bdf8">quy@linux</tspan><tspan fill="#94a3b8">:~$</tspan></text>
-<rect class="cursor" x="283" y="121" width="3.5" height="5" fill="#4ade80"/>
-<rect x="244" y="70" width="82" height="58" fill="#38bdf8" opacity=".04"/>
-<rect x="325" y="129" width="2" height="2" fill="#38bdf8"/>
-<rect x="280" y="132" width="10" height="9" fill="#2a2f3b"/><rect x="270" y="140" width="30" height="4" fill="#2a2f3b"/>
+<!-- single always-on Linux terminal monitor -->
+<rect x="128" y="58" width="196" height="74" fill="#2a2f3b"/>
+<rect x="133" y="63" width="186" height="64" fill="#0b101b"/>
+<rect x="133" y="63" width="186" height="6" fill="#1a2234"/>
+<rect x="136" y="65" width="2" height="2" fill="#ff5f56"/><rect x="140" y="65" width="2" height="2" fill="#ffbd2e"/><rect x="144" y="65" width="2" height="2" fill="#27c93f"/>
+<text x="315" y="67.8" font-size="4.2" text-anchor="end" fill="#8b9bb4">quy@linux:~</text>
+<g clip-path="url(#mon)">%s<rect x="135" y="94" width="182" height="1" fill="#1e293b"/>
+<g clip-path="url(#scr)"><g class="scroll" font-size="4.8" transform="translate(135,95)">%s%s</g></g>
+</g>
+<rect x="133" y="118" width="186" height="9" fill="#0b101b"/>
+<rect x="133" y="118" width="186" height="1" fill="#1a2234"/>
+<text x="137" y="124.8" font-size="4.6"><tspan fill="#38bdf8">quy@linux</tspan><tspan fill="#94a3b8">:~$</tspan></text>
+<rect class="cursor" x="173" y="120.5" width="3.5" height="4.8" fill="#4ade80"/>
+<text x="315" y="124.8" font-size="4.2" text-anchor="end" fill="#4ade80">[ONLINE]</text>
+<rect x="133" y="63" width="186" height="64" fill="#38bdf8" opacity=".04"/>
+<rect x="315" y="129" width="3" height="2" fill="#4ade80"/>
+<rect x="218" y="132" width="16" height="9" fill="#2a2f3b"/><rect x="200" y="140" width="52" height="4" fill="#2a2f3b"/>
 
 <!-- desk -->
 <rect x="96" y="144" width="252" height="9" fill="#8b5a2b"/><rect x="96" y="144" width="252" height="2" fill="#a8703a"/>
 <rect x="104" y="153" width="6" height="37" fill="#6e4522"/><rect x="334" y="153" width="6" height="37" fill="#6e4522"/>
 <rect x="290" y="153" width="40" height="24" fill="#6e4522"/><rect x="306" y="163" width="8" height="3" fill="#d9b36c"/>
-<rect x="154" y="141" width="48" height="3" fill="#3a4152"/><rect x="156" y="141" width="44" height="1" fill="#525c73"/>
-<rect x="208" y="141" width="7" height="3" fill="#4a5368"/>
-<rect x="332" y="134" width="10" height="10" fill="#e8e0d0"/><rect x="342" y="137" width="3" height="5" fill="#e8e0d0"/>
-<rect class="steam" x="334" y="128" width="2" height="4" fill="#ffffff"/><rect class="steam" x="338" y="128" width="2" height="4" fill="#ffffff" style="animation-delay:-1.4s"/>
+<rect x="196" y="141" width="54" height="3" fill="#3a4152"/><rect x="198" y="141" width="50" height="1" fill="#525c73"/>
+<rect x="256" y="141" width="8" height="3" fill="#4a5368"/>
+<rect x="330" y="134" width="10" height="10" fill="#e8e0d0"/><rect x="340" y="137" width="3" height="5" fill="#e8e0d0"/>
+<rect class="steam" x="332" y="128" width="2" height="4" fill="#ffffff"/><rect class="steam" x="336" y="128" width="2" height="4" fill="#ffffff" style="animation-delay:-1.4s"/>
 
 <!-- plant -->
 <rect x="46" y="132" width="3" height="30" fill="#2f8f46"/>
@@ -488,7 +536,7 @@ def pixel_room(weather, lines, langs, now):
 </svg>
 """ % (escape(aria_label), css, wall, sky, "".join(weather_bits), escape(BANNER_NAME),
        "".join(clock_ticks), hour_deg, min_deg, sec_deg,
-       "".join(books), glow, text_a, text_b, cli_a, cli_b, cat_svg, escape(place))
+       "".join(books), glow, banner_svg, term_a, term_b, cat_svg, escape(place))
 
 
 def card_open(w, h, extra=""):
@@ -617,7 +665,7 @@ def main():
             data = load_github(token)
         except Exception as exc:
             print("warn: GitHub stats unavailable, using sample data:", exc)
-    weather = ("clear", True, 30)
+    weather = ("clear", 6 <= now.hour < 18, 30)
     if not offline:
         try:
             weather = load_weather()

@@ -21,7 +21,8 @@ These rules govern all human and AI-agent contributions to the `ThanhQuy-coder` 
   - Anchor rotated/moving groups (such as clock hands and the walking cat) so that when animations are disabled, the static fallback pose is still accurate and naturally positioned.
 - **Pixel-art geometry discipline**:
   - Preserve `viewBox="0 0 480 240"` and `shape-rendering="crispEdges"` on `pixel-room.svg`.
-  - Verify bounding boxes before adding or moving props so elements never overlap unintentionally (window vs. wall plaque vs. clock, dual monitors vs. bookshelf vs. coffee mug, walking cat patrol path vs. potted plant and status footer).
+  - Verify bounding boxes before adding or moving props so elements never overlap unintentionally (window vs. wall plaque vs. clock, single always-on monitor vs. bookshelf vs. coffee mug, walking cat patrol path vs. potted plant and status footer).
+  - Preserve `xml:space="preserve"` on multi-row ASCII Art `<text>` elements inside the terminal monitor so column alignment stays exact across renderers.
 
 ## 4. Git, Secrets & Workflow Sync Discipline
 - **Pull before editing**: Because `github-actions[bot]` pushes asset refreshes to `main` every 30 minutes, always synchronize local `main` (`git pull --ff-only` or `--rebase`) before starting work.
@@ -31,5 +32,5 @@ These rules govern all human and AI-agent contributions to the `ThanhQuy-coder` 
 ## 5. Mandatory Verification Checklist
 Before finishing any change to `scripts/generate.py` or `.github/workflows/update-profile.yml`:
 1. Parse every modified/generated SVG with `xml.etree.ElementTree.fromstring()` to verify well-formed XML.
-2. Test time-dependent branches deterministically into a scratch/temp directory using `--room-only --hour <H> --minute <M> --out <DIR>` (verify both morning `06:00–11:59` and non-morning `12:00–05:59` states).
+2. Test time-dependent branches deterministically into a scratch/temp directory using `--room-only --hour <H> --minute <M> --out <DIR>` across all 4 window phases (`night` `18:00–05:59`, `dawn` `06:00–07:59`, `day` `08:00–14:59`, `afternoon` `15:00–17:59`) as well as morning (`06:00–11:59`) vs. non-morning (`12:00–05:59`) cat states.
 3. Confirm `git status` shows no unintended overwrites of live data cards and no stray temporary files in the workspace.
