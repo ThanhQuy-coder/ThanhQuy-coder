@@ -3,11 +3,6 @@
 </p>
 
 <p align="center">
-  The window shifts through dawn, day, afternoon, and night with live Ho Chi Minh City weather, while the clock syncs to ICT every 30 minutes.<br />
-  The always-on Linux terminal displays my <code>ThanhQuy-coder</code> ASCII banner, CLI activity, and latest commits; the cat patrols in the morning and naps afterward.
-</p>
-
-<p align="center">
   <a href="https://github.com/ThanhQuy-coder"><img src="https://img.shields.io/badge/GitHub-ThanhQuy--coder-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub profile" /></a>
 </p>
 
