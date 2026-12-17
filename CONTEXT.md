@@ -9,7 +9,7 @@ This is the **Special GitHub Profile Repository** (`ThanhQuy-coder/ThanhQuy-code
 | `README.md` | Profile entry page rendered on GitHub; embeds generated SVG cards from `assets/`. |
 | `scripts/generate.py` | **Single source of truth** for all generated SVGs (Python 3.12, standard library only). |
 | `.github/workflows/update-profile.yml` | Scheduled & push-triggered GitHub Actions workflow that regenerates and commits `assets/`. |
-| `assets/pixel-room.svg` | Animated pixel-art developer room (weather window, dual monitors, wall sign, clock, bookshelf, time-aware cat). |
+| `assets/pixel-room.svg` | Animated pixel-art developer room (4-phase weather window, single always-on Linux terminal, wall sign, clock, bookshelf, time-aware cat). |
 | `assets/about.svg` | Profile summary card (name, bio, active repo, avatar/identicon, follower/repo/star counts). |
 | `assets/stats.svg` | Key metrics bar (commits, pull requests, stars, best streak). |
 | `assets/section-projects.svg` | Section divider banner for featured projects. |
@@ -17,6 +17,7 @@ This is the **Special GitHub Profile Repository** (`ThanhQuy-coder/ThanhQuy-code
 | `assets/activity.svg` | 52-week contribution heatmap and streak summary. |
 | `CONTEXT.md` | Architecture and technical context reference (this file). |
 | `GEMINI.md` | Senior-developer rulebook and invariants for AI agents working on this repository. |
+| `.gitignore` | Excludes local `.env` secrets and Python cache files from version control. |
 
 ## 3. Generation Pipeline (`scripts/generate.py`)
 - **Runtime**: Python 3.12 using **only the Python standard library** (`argparse`, `base64`, `colorsys`, `datetime`, `hashlib`, `html`, `json`, `math`, `os`, `pathlib`, `random`, `sys`, `textwrap`, `urllib.request`). No `pip` dependencies are required.
@@ -25,13 +26,15 @@ This is the **Special GitHub Profile Repository** (`ThanhQuy-coder/ThanhQuy-code
   - **GitHub REST API (`load_projects`)**: Per-repo description, stars, primary language, and 5 latest commits authored by `ThanhQuy-coder`.
   - **Open-Meteo API (`load_weather`)**: Current weather code, `is_day`, and temperature for Ho Chi Minh City (`LAT=10.8231`, `LON=106.6297`, `TZ=UTC+7`).
   - **Avatar Fetch**: Downloads GitHub avatar (`s=24`) and embeds it as a `data:image/png;base64,...` URI (falls back to deterministic pixel identicon when offline).
-  - **Offline Fallback (`sample_data`)**: Deterministic sample stats/commits and `("clear", True, 30)` weather when `--offline` is passed or API calls fail.
-- **CLI Options**:
+  - **Offline Fallback (`sample_data`)**: Deterministic sample stats/commits and `("clear", 6 <= now.hour < 18, 30)` weather when `--offline` is passed or API calls fail.
+- **CLI Options & Local Secrets**:
   - `--offline`: Skip all network requests and use fallback sample data.
   - `--room-only`: Write only `pixel-room.svg` without overwriting live `about.svg`, `stats.svg`, `activity.svg`, `project-*.svg`, or `section-projects.svg`.
+  - `--cards-only`: Write only profile/project/stats/activity cards (`about.svg`, `stats.svg`, `section-projects.svg`, `project-*.svg`, `activity.svg`) without touching `pixel-room.svg`; aborts cleanly if live GitHub GraphQL data cannot be fetched.
   - `--hour <0-23>`: Override the current UTC+7 hour for deterministic testing (e.g., morning vs. night states).
   - `--minute <0-59>`: Override the current UTC+7 minute for deterministic clock testing.
   - `--out <DIR>`: Write generated SVGs to an alternate directory instead of `assets/`.
+  - Local `.env` (gitignored via `.gitignore`): Automatically loaded by `load_dotenv()` for local `GH_TOKEN` runs without committing secrets.
 
 ## 4. `assets/pixel-room.svg` Architecture
 - **Canvas**: `viewBox="0 0 480 240"`, rendered at `830×415` with `shape-rendering="crispEdges"` and rounded outer clip (`#round`).

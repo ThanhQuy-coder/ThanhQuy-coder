@@ -75,13 +75,28 @@ def trunc(text, n):
 
 def write(name, content, out_dir=OUT):
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / name).write_text(content, encoding="utf-8")
+    (out_dir / name).write_text(content, encoding="utf-8", newline="\n")
     print("wrote", out_dir / name)
 
 
 def hex_from_hls(h, l, s):
     r, g, b = colorsys.hls_to_rgb(h, l, s)
     return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
+
+
+def load_dotenv():
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.is_file():
+        return
+    for raw in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, val)
 
 
 # ------------------------------------------------------------ data layer
@@ -641,7 +656,9 @@ def activity_card(weeks, cur, best, total):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Generate pixel-style GitHub profile SVG assets.")
     parser.add_argument("--offline", action="store_true", help="Use sample data without network calls.")
-    parser.add_argument("--room-only", action="store_true", help="Only generate pixel-room.svg.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--room-only", action="store_true", help="Only generate pixel-room.svg.")
+    mode.add_argument("--cards-only", action="store_true", help="Only generate profile/project/stats/activity cards (skip pixel-room.svg).")
     parser.add_argument("--hour", type=int, choices=range(24), metavar="0-23", help="Override UTC+7 hour.")
     parser.add_argument("--minute", type=int, choices=range(60), metavar="0-59", help="Override UTC+7 minute.")
     parser.add_argument("--out", type=Path, default=OUT, help="Override output directory.")
@@ -650,6 +667,7 @@ def parse_args(argv=None):
 
 # ------------------------------------------------------------------ main
 def main():
+    load_dotenv()
     args = parse_args()
     offline = args.offline
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
@@ -664,9 +682,12 @@ def main():
         try:
             data = load_github(token)
         except Exception as exc:
+            if args.cards_only:
+                print("error: GitHub stats unavailable, aborting --cards-only to protect live cards:", exc)
+                sys.exit(1)
             print("warn: GitHub stats unavailable, using sample data:", exc)
     weather = ("clear", 6 <= now.hour < 18, 30)
-    if not offline:
+    if not offline and not args.cards_only:
         try:
             weather = load_weather()
         except Exception as exc:
@@ -680,7 +701,8 @@ def main():
                  "SAP: feat: vault auto-lock timer", "SAP: docs: update README", "PPE.LandingPage: fix: hotline number",
                  "my-portfolio: feat: case study page", "RepairShop: refactor: service layer", "SAP: test: crypto round-trip"]
 
-    write("pixel-room.svg", pixel_room(weather, lines, data["langs"], now), args.out)
+    if not args.cards_only:
+        write("pixel-room.svg", pixel_room(weather, lines, data["langs"], now), args.out)
     if args.room_only:
         return
 

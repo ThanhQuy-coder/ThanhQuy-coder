@@ -3,7 +3,7 @@
 These rules govern all human and AI-agent contributions to the `ThanhQuy-coder` Special GitHub Profile Repository.
 
 ## 1. Special Profile Repository Hygiene
-- **Keep the root directory minimal**: Only essential profile and project control files belong at the root (`README.md`, `CONTEXT.md`, `GEMINI.md`). Never commit scratch files, temporary SVGs, logs, or standalone report markdown files to the repository.
+- **Keep the root directory minimal**: Only essential profile and project control files belong at the root (`README.md`, `CONTEXT.md`, `GEMINI.md`, `.gitignore`). Never commit scratch files, temporary SVGs, logs, or standalone report markdown files to the repository.
 - **Keep `README.md` clean and accurate**: Ensure section headings, captions, and `<img>` `alt` attributes stay synchronized with the actual behavior and visuals generated into `assets/*.svg`.
 - **Design for both GitHub themes**: Card backgrounds and pixel scenes must remain legible and well-framed on both GitHub Light and Dark modes.
 
@@ -26,8 +26,8 @@ These rules govern all human and AI-agent contributions to the `ThanhQuy-coder` 
 
 ## 4. Git, Secrets & Workflow Sync Discipline
 - **Pull before editing**: Because `github-actions[bot]` pushes asset refreshes to `main` every 30 minutes, always synchronize local `main` (`git pull --ff-only` or `--rebase`) before starting work.
-- **Preserve live stats during offline work**: Never overwrite live `about.svg`, `stats.svg`, `activity.svg`, or `project-*.svg` with `--offline` sample data. Use `--room-only` when regenerating `pixel-room.svg` locally, and let GitHub Actions refresh the full asset suite with live tokens on `push` to `scripts/**`.
-- **Never commit secrets**: `GH_PAT` and `GITHUB_TOKEN` belong solely in GitHub Actions Secrets and environment variables.
+- **Preserve live stats during offline work**: Never overwrite live `about.svg`, `stats.svg`, `activity.svg`, or `project-*.svg` with `--offline` sample data. Use `--room-only` when regenerating `pixel-room.svg` locally, `--cards-only` when refreshing only the live cards, and let GitHub Actions refresh the full asset suite with live tokens on `push` to `scripts/**`.
+- **Never commit secrets**: `GH_PAT` and `GITHUB_TOKEN` belong in GitHub Actions Secrets and environment variables; any local `GH_TOKEN` may only reside in a gitignored `.env` file (never tracked or committed).
 
 ## 5. Mandatory Verification Checklist
 Before finishing any change to `scripts/generate.py` or `.github/workflows/update-profile.yml`:
