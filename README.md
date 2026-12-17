@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/pixel-room.svg" width="830" alt="Animated pixel room: the window shows the weather in Ho Chi Minh City, the monitor scrolls my latest commits, the shelf holds one book per language I write." />
+  <img src="assets/pixel-room.svg" width="830" alt="Animated pixel room: Ho Chi Minh City weather window, ENGLISH IS KEY TO SUCCESS sign, near-real-time ICT clock, dual monitors (latest commits and running Linux CLI), language bookshelf, and a cat that patrols the floor in the morning." />
 </p>
 
 <p align="center">
-  The window shows the weather in Ho Chi Minh City right now.<br />
-  The monitor scrolls my latest commits; the shelf holds a book for each language I write.
+  The window reflects the weather in Ho Chi Minh City and the clock syncs to ICT every 30 minutes.<br />
+  Dual monitors stream my latest commits alongside a Linux CLI; the cat patrols the floor in the morning and naps afterward.
 </p>
 
 <p align="center">

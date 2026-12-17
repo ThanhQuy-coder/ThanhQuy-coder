@@ -7,10 +7,12 @@ Usage:
 
 Only the Python standard library is used.
 """
+import argparse
 import base64
 import colorsys
 import hashlib
 import json
+import math
 import os
 import random
 import sys
@@ -23,7 +25,7 @@ from pathlib import Path
 # ----------------------------------------------------------------- config
 USER = "ThanhQuy-coder"
 DISPLAY_NAME = "Huỳnh Thanh Quý"
-BANNER_NAME = "HUYNH THANH QUY"          # ASCII on purpose: the sign is drawn in pixel style
+BANNER_NAME = "ENGLISH IS KEY TO SUCCESS"  # ASCII on purpose: drawn in pixel plaque style
 BIO = "Currently an IT student at University of Transport Ho Chi Minh City."
 LOCATION = "Ho Chi Minh City"
 LAT, LON = 10.8231, 106.6297             # for the weather outside the window
@@ -71,10 +73,10 @@ def trunc(text, n):
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
-def write(name, content):
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / name).write_text(content, encoding="utf-8")
-    print("wrote", OUT / name)
+def write(name, content, out_dir=OUT):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / name).write_text(content, encoding="utf-8")
+    print("wrote", out_dir / name)
 
 
 def hex_from_hls(h, l, s):
@@ -233,8 +235,8 @@ def pixel_room(weather, lines, langs, now):
             x = 28 + (i * 7) % 90
             weather_bits.append('<rect class="flake" x="%d" y="40" width="2" height="2" fill="#fff" style="animation-delay:-%.2fs"/>' % (x, (i * 0.5) % 5))
 
-    # monitor text
-    lines = [trunc(l, 31) for l in lines] or ["git log --oneline"]
+    # left monitor text (GitHub commits)
+    lines = [trunc(l, 27) for l in lines] or ["git log --oneline"]
     while len(lines) < 8:
         lines = lines + lines
     lines = lines[:10]
@@ -242,6 +244,34 @@ def pixel_room(weather, lines, langs, now):
     total = lh * len(lines)
     text_a = "".join('<text x="3" y="%d" opacity="%s">%s</text>' % (lh * (i + 1), "1" if i % 2 == 0 else ".75", escape(l)) for i, l in enumerate(lines))
     text_b = "".join('<text x="3" y="%d" opacity="%s">%s</text>' % (total + lh * (i + 1), "1" if i % 2 == 0 else ".75", escape(l)) for i, l in enumerate(lines))
+
+    # right monitor text (Linux DevOps/Backend CLI)
+    cli_lines = [
+        [("#4ade80", "$ "), ("#e2e8f0", "docker ps --format")],
+        [("#38bdf8", "repairshop-api "), ("#4ade80", "Up 4h")],
+        [("#38bdf8", "postgres:16    "), ("#4ade80", "Up 4h")],
+        [("#4ade80", "$ "), ("#e2e8f0", "dotnet test -q")],
+        [("#4ade80", "Passed! "), ("#94a3b8", "42/42 (0.8s)")],
+        [("#4ade80", "$ "), ("#e2e8f0", "kubectl get pods")],
+        [("#cbd5e1", "api-7d9f  "), ("#4ade80", "1/1 Running")],
+        [("#cbd5e1", "worker-2a "), ("#4ade80", "1/1 Running")],
+        [("#4ade80", "$ "), ("#e2e8f0", "psql -c '\\dt'")],
+        [("#facc15", "public "), ("#94a3b8", "| tickets, users")],
+        [("#4ade80", "$ "), ("#e2e8f0", "git status -sb")],
+        [("#38bdf8", "## main "), ("#4ade80", "[clean]")],
+    ]
+    cli_lh = 7
+    cli_total = cli_lh * len(cli_lines)
+
+    def render_cli_block(offset_y):
+        parts = []
+        for idx, spans in enumerate(cli_lines):
+            tspans = "".join('<tspan fill="%s">%s</tspan>' % (col, escape(txt)) for col, txt in spans)
+            parts.append('<text x="2" y="%d">%s</text>' % (offset_y + cli_lh * (idx + 1), tspans))
+        return "".join(parts)
+
+    cli_a = render_cli_block(0)
+    cli_b = render_cli_block(cli_total)
 
     # books (one per language)
     books = []
@@ -253,14 +283,74 @@ def pixel_room(weather, lines, langs, now):
         books.append('<rect x="%d" y="%d" width="9" height="%d" fill="%s"/><rect x="%d" y="%d" width="9" height="2" fill="#ffffff" opacity=".35"/>' % (bx, 82 - h, h, col, bx, 82 - h + 4))
         bx += 11
 
-    hour = now.hour % 12 * 30 + now.minute / 2
-    minute = now.minute * 6
-    place = "%s · %d°C · %s" % (LOCATION, temp, kind)
+    # near-real-time clock (UTC+7)
+    hour_deg = (now.hour % 12) * 30 + now.minute * 0.5 + now.second / 120.0
+    min_deg = now.minute * 6 + now.second * 0.1
+    sec_deg = now.second * 6
+    clock_ticks = [
+        '<rect x="397" y="29" width="2" height="2" fill="#2a2f3b"/>',
+        '<rect x="407" y="39" width="2" height="2" fill="#2a2f3b"/>',
+        '<rect x="397" y="49" width="2" height="2" fill="#2a2f3b"/>',
+        '<rect x="387" y="39" width="2" height="2" fill="#2a2f3b"/>',
+    ]
+    for h in (1, 2, 4, 5, 7, 8, 10, 11):
+        ang = math.radians(h * 30)
+        tx = round(398 + 9.5 * math.sin(ang))
+        ty = round(40 - 9.5 * math.cos(ang))
+        clock_ticks.append('<rect x="%d" y="%d" width="1" height="1" fill="#7c7a70"/>' % (tx, ty))
+
+    place = "%s · %s ICT · %d°C · %s" % (LOCATION, now.strftime("%H:%M"), temp, kind)
+
+    is_morning = 6 <= now.hour < 12
+    if is_morning:
+        cat_svg = (
+            '<g transform="translate(402,0)"><g class="cat-patrol"><g class="cat-flip">'
+            '<g class="paw-b"><rect x="-5" y="210" width="4" height="8" fill="#c87b30"/><rect x="-6" y="216" width="5" height="2" fill="#e6be8a"/>'
+            '<rect x="4" y="210" width="4" height="8" fill="#c87b30"/><rect x="3" y="216" width="5" height="2" fill="#e6be8a"/></g>'
+            '<g class="cat-body">'
+            '<g transform="translate(15,200)"><g class="tail-up"><rect x="0" y="-2" width="12" height="3" fill="#e0913f"/><rect x="9" y="-6" width="3" height="5" fill="#e0913f"/></g></g>'
+            '<rect x="-12" y="197" width="27" height="13" fill="#e0913f"/><rect x="-4" y="197" width="3" height="11" fill="#b8702b"/><rect x="2" y="197" width="3" height="11" fill="#b8702b"/><rect x="8" y="197" width="3" height="11" fill="#b8702b"/>'
+            '<rect x="-8" y="208" width="19" height="2" fill="#f3b668"/>'
+            '<rect x="-22" y="190" width="16" height="14" fill="#e0913f"/><rect x="-21" y="186" width="4" height="4" fill="#e0913f"/><rect x="-11" y="186" width="4" height="4" fill="#e0913f"/>'
+            '<rect x="-20" y="187" width="2" height="2" fill="#f2a6a6"/><rect x="-10" y="187" width="2" height="2" fill="#f2a6a6"/>'
+            '<rect class="cat-eye" x="-20" y="195" width="3" height="3" fill="#1d1d1d"/><rect class="cat-eye" x="-13" y="195" width="3" height="3" fill="#1d1d1d"/>'
+            '<rect x="-19" y="195" width="1" height="1" fill="#ffffff"/><rect x="-12" y="195" width="1" height="1" fill="#ffffff"/>'
+            '<rect x="-18" y="199" width="2" height="2" fill="#f2a6a6"/>'
+            '</g>'
+            '<g class="paw-a"><rect x="-10" y="210" width="4" height="8" fill="#e0913f"/><rect x="-11" y="216" width="5" height="2" fill="#f5d3a1"/>'
+            '<rect x="9" y="210" width="4" height="8" fill="#e0913f"/><rect x="8" y="216" width="5" height="2" fill="#f5d3a1"/></g>'
+            '</g></g></g>'
+        )
+        cat_desc = "a morning tabby cat walking back and forth across the floor"
+    else:
+        cat_svg = (
+            '<rect class="tail" x="364" y="205" width="16" height="4" fill="#e0913f"/>'
+            '<rect x="376" y="198" width="46" height="15" fill="#e0913f"/><rect x="384" y="198" width="4" height="15" fill="#b8702b"/><rect x="394" y="198" width="4" height="15" fill="#b8702b"/><rect x="404" y="198" width="4" height="15" fill="#b8702b"/>'
+            '<rect x="416" y="191" width="18" height="16" fill="#e0913f"/>'
+            '<rect x="416" y="187" width="4" height="5" fill="#e0913f"/><rect x="430" y="187" width="4" height="5" fill="#e0913f"/>'
+            '<rect x="420" y="198" width="4" height="1" fill="#1d1d1d"/><rect x="428" y="198" width="4" height="1" fill="#1d1d1d"/><rect x="425" y="201" width="2" height="2" fill="#f2a6a6"/>'
+            '<text class="zz" x="440" y="184" font-size="11" font-weight="700" fill="#aab3d0">Z</text>'
+            '<text class="zz" x="450" y="172" font-size="8" font-weight="700" fill="#aab3d0" style="animation-delay:-2s">z</text>'
+        )
+        cat_desc = "a sleeping cat"
+
+    aria_label = (
+        "Animated pixel room: weather window, ENGLISH IS KEY TO SUCCESS sign, near-real-time clock, "
+        "dual monitors with scrolling commits and a running Linux CLI, a bookshelf with one book per language and %s"
+    ) % cat_desc
 
     css = """
     text{font-family:%s}
     .scroll{animation:scroll %ds linear infinite}
     @keyframes scroll{from{transform:translateY(0)}to{transform:translateY(-%dpx)}}
+    .cli-scroll{animation:cliScroll 18s linear infinite}
+    @keyframes cliScroll{from{transform:translateY(0)}to{transform:translateY(-%dpx)}}
+    .cursor{animation:blink 1s steps(1) infinite}
+    @keyframes blink{0%%,49%%{opacity:1}50%%,100%%{opacity:0}}
+    .clk-h{animation:spin 43200s linear infinite}
+    .clk-m{animation:spin 3600s linear infinite}
+    .clk-s{animation:spin 60s steps(60) infinite}
+    @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
     .drop{animation:fall .9s linear infinite}
     @keyframes fall{from{transform:translateY(0)}to{transform:translateY(76px)}}
     .flake{animation:snow 5s linear infinite}
@@ -275,17 +365,32 @@ def pixel_room(weather, lines, langs, now):
     @keyframes tail{from{transform:rotate(0deg)}to{transform:rotate(-22deg)}}
     .zz{animation:zz 4s ease-in infinite;opacity:0}
     @keyframes zz{0%%{opacity:0;transform:translate(0,0)}15%%{opacity:1}100%%{opacity:0;transform:translate(8px,-18px)}}
+    .cat-patrol{animation:patrol 24s linear infinite}
+    @keyframes patrol{0%%{transform:translateX(0)}46%%,50%%{transform:translateX(-320px)}96%%,100%%{transform:translateX(0)}}
+    .cat-flip{animation:flip 24s steps(1) infinite}
+    @keyframes flip{0%%{transform:scaleX(1)}50%%{transform:scaleX(-1)}100%%{transform:scaleX(1)}}
+    .cat-body{animation:bob .55s ease-in-out infinite}
+    @keyframes bob{0%%,100%%{transform:translateY(0)}50%%{transform:translateY(-1px)}}
+    .paw-a{animation:stepA .55s ease-in-out infinite}
+    .paw-b{animation:stepB .55s ease-in-out infinite}
+    @keyframes stepA{0%%,100%%{transform:translate(0,0)}50%%{transform:translate(-2px,-2px)}}
+    @keyframes stepB{0%%,100%%{transform:translate(-2px,-2px)}50%%{transform:translate(0,0)}}
+    .tail-up{animation:tailUp 1.8s ease-in-out infinite alternate}
+    @keyframes tailUp{from{transform:rotate(-8deg)}to{transform:rotate(12deg)}}
+    .cat-eye{transform-box:fill-box;transform-origin:center;animation:eyeBlink 4.5s ease-in-out infinite}
+    @keyframes eyeBlink{0%%,92%%,100%%{transform:scaleY(1)}96%%{transform:scaleY(.15)}}
     .steam{animation:steam 3s ease-in infinite;opacity:0}
     @keyframes steam{0%%{opacity:0;transform:translateY(0)}30%%{opacity:.7}100%%{opacity:0;transform:translateY(-10px)}}
     @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-    """ % (FONT, total // 4 or 1, total)
+    """ % (FONT, total // 4 or 1, total, cli_total)
 
-    glow = '<polygon points="104,112 132,112 168,146 92,146" fill="#ffd966" opacity="%s"/>' % (".05" if is_day else ".13")
+    glow = '<polygon points="98,112 120,112 152,144 88,144" fill="#ffd966" opacity="%s"/>' % (".05" if is_day else ".13")
 
-    return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="830" height="415" role="img" aria-label="Animated pixel room: weather window, a monitor scrolling latest commits, a bookshelf with one book per language and a sleeping cat" shape-rendering="crispEdges">
+    return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="830" height="415" role="img" aria-label="%s" shape-rendering="crispEdges">
 <defs>
 <clipPath id="win"><rect x="24" y="40" width="96" height="72"/></clipPath>
-<clipPath id="scr"><rect x="154" y="70" width="112" height="54"/></clipPath>
+<clipPath id="scr"><rect x="134" y="70" width="94" height="55"/></clipPath>
+<clipPath id="cli"><rect x="245" y="77" width="80" height="41"/></clipPath>
 <clipPath id="round"><rect width="480" height="240" rx="10"/></clipPath>
 <style>%s</style>
 </defs>
@@ -305,16 +410,22 @@ def pixel_room(weather, lines, langs, now):
 <rect x="28" y="44" width="4" height="22" fill="#ffffff" opacity=".12"/><rect x="78" y="44" width="4" height="22" fill="#ffffff" opacity=".12"/>
 <rect x="12" y="118" width="120" height="6" fill="#5b4630"/><rect x="12" y="118" width="120" height="2" fill="#7a5d3c"/>
 
-<!-- name sign -->
-<rect x="148" y="20" width="190" height="26" fill="#2a2f3b"/>
-<rect x="151" y="23" width="184" height="20" fill="#f3ecd2"/>
-<text x="243" y="38" font-size="14" font-weight="700" text-anchor="middle" fill="#1d1d1d" textLength="170" lengthAdjust="spacingAndGlyphs">%s</text>
+<!-- banner sign -->
+<rect x="136" y="20" width="234" height="26" fill="#2a2f3b"/>
+<rect x="139" y="23" width="228" height="20" fill="#f3ecd2"/>
+<rect x="141" y="25" width="2" height="2" fill="#c2b799"/><rect x="363" y="25" width="2" height="2" fill="#c2b799"/>
+<rect x="141" y="39" width="2" height="2" fill="#c2b799"/><rect x="363" y="39" width="2" height="2" fill="#c2b799"/>
+<text x="253" y="37" font-size="10.5" font-weight="700" letter-spacing="0.8" text-anchor="middle" fill="#1d1d1d">%s</text>
 
 <!-- clock -->
 <circle cx="398" cy="40" r="15" fill="#2a2f3b"/><circle cx="398" cy="40" r="12" fill="#ece6d4"/>
-<rect x="397" y="30" width="2" height="2" fill="#2a2f3b"/><rect x="397" y="48" width="2" height="2" fill="#2a2f3b"/><rect x="388" y="39" width="2" height="2" fill="#2a2f3b"/><rect x="406" y="39" width="2" height="2" fill="#2a2f3b"/>
-<line x1="398" y1="40" x2="398" y2="32" stroke="#1d1d1d" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="%.1f 398 40" to="%.1f 398 40" dur="43200s" repeatCount="indefinite"/></line>
-<line x1="398" y1="40" x2="398" y2="29" stroke="#c0392b" stroke-width="1.5"><animateTransform attributeName="transform" type="rotate" from="%.1f 398 40" to="%.1f 398 40" dur="3600s" repeatCount="indefinite"/></line>
+%s
+<g transform="translate(398,40)">
+<g transform="rotate(%.1f)"><g class="clk-h"><line x1="0" y1="1.5" x2="0" y2="-7.5" stroke="#1d1d1d" stroke-width="2" stroke-linecap="round"/></g></g>
+<g transform="rotate(%.1f)"><g class="clk-m"><line x1="0" y1="2" x2="0" y2="-10" stroke="#2a2f3b" stroke-width="1.4" stroke-linecap="round"/></g></g>
+<g transform="rotate(%.1f)"><g class="clk-s"><line x1="0" y1="2.5" x2="0" y2="-10.5" stroke="#c0392b" stroke-width="0.9"/></g></g>
+<circle cx="0" cy="0" r="1.4" fill="#c0392b"/>
+</g>
 
 <!-- bookshelf -->
 %s
@@ -323,28 +434,45 @@ def pixel_room(weather, lines, langs, now):
 <rect x="436" y="108" width="14" height="16" fill="#3b4260"/><rect x="438" y="104" width="10" height="4" fill="#4a5578"/>
 
 <!-- chair -->
-<rect x="204" y="118" width="30" height="44" fill="#232733"/><rect x="202" y="164" width="34" height="7" fill="#2f3441"/>
-<rect x="217" y="171" width="4" height="15" fill="#1c1f28"/><rect x="205" y="186" width="28" height="3" fill="#1c1f28"/>
+<rect x="198" y="118" width="30" height="44" fill="#232733"/><rect x="196" y="164" width="34" height="7" fill="#2f3441"/>
+<rect x="211" y="171" width="4" height="15" fill="#1c1f28"/><rect x="199" y="186" width="28" height="3" fill="#1c1f28"/>
 
 <!-- lamp glow + lamp -->
 %s
-<rect x="112" y="140" width="16" height="4" fill="#2a2f3b"/><rect x="118" y="112" width="3" height="28" fill="#2a2f3b"/>
-<polygon points="104,100 132,100 126,112 110,112" fill="#f2c94c"/><rect x="104" y="98" width="28" height="3" fill="#d9a92a"/>
+<rect x="100" y="140" width="16" height="4" fill="#2a2f3b"/><rect x="107" y="112" width="3" height="28" fill="#2a2f3b"/>
+<polygon points="96,100 122,100 116,112 102,112" fill="#f2c94c"/><rect x="96" y="98" width="26" height="3" fill="#d9a92a"/>
 
-<!-- monitor -->
-<rect x="146" y="62" width="128" height="70" fill="#2a2f3b"/>
-<rect x="152" y="68" width="116" height="58" fill="#07110c"/>
-<g clip-path="url(#scr)"><g class="scroll" font-size="6" fill="#4ade80" transform="translate(152,72)">%s%s</g></g>
-<rect x="152" y="68" width="116" height="58" fill="#4ade80" opacity=".04"/>
-<rect x="204" y="132" width="12" height="9" fill="#2a2f3b"/><rect x="192" y="140" width="36" height="4" fill="#2a2f3b"/>
+<!-- left monitor (commits) -->
+<rect x="128" y="64" width="106" height="68" fill="#2a2f3b"/>
+<rect x="133" y="69" width="96" height="58" fill="#07110c"/>
+<g clip-path="url(#scr)"><g class="scroll" font-size="5.5" fill="#4ade80" transform="translate(134,70)">%s%s</g></g>
+<rect x="133" y="69" width="96" height="58" fill="#4ade80" opacity=".04"/>
+<rect x="228" y="129" width="2" height="2" fill="#4ade80"/>
+<rect x="176" y="132" width="10" height="9" fill="#2a2f3b"/><rect x="166" y="140" width="30" height="4" fill="#2a2f3b"/>
+
+<!-- right monitor (Linux CLI) -->
+<rect x="240" y="66" width="90" height="66" fill="#2a2f3b"/>
+<rect x="244" y="70" width="82" height="58" fill="#0c101a"/>
+<rect x="244" y="70" width="82" height="6" fill="#1c2333"/>
+<rect x="247" y="72" width="2" height="2" fill="#ff5f56"/><rect x="251" y="72" width="2" height="2" fill="#ffbd2e"/><rect x="255" y="72" width="2" height="2" fill="#27c93f"/>
+<text x="323" y="74.8" font-size="4.2" text-anchor="end" fill="#8b9bb4">quy@linux:~</text>
+<g clip-path="url(#cli)"><g class="cli-scroll" font-size="4.8" transform="translate(245,77)">%s%s</g></g>
+<rect x="244" y="118" width="82" height="10" fill="#0c101a"/>
+<rect x="244" y="118" width="82" height="1" fill="#1c2333"/>
+<text x="247" y="125.5" font-size="4.6"><tspan fill="#38bdf8">quy@linux</tspan><tspan fill="#94a3b8">:~$</tspan></text>
+<rect class="cursor" x="283" y="121" width="3.5" height="5" fill="#4ade80"/>
+<rect x="244" y="70" width="82" height="58" fill="#38bdf8" opacity=".04"/>
+<rect x="325" y="129" width="2" height="2" fill="#38bdf8"/>
+<rect x="280" y="132" width="10" height="9" fill="#2a2f3b"/><rect x="270" y="140" width="30" height="4" fill="#2a2f3b"/>
 
 <!-- desk -->
-<rect x="100" y="144" width="244" height="9" fill="#8b5a2b"/><rect x="100" y="144" width="244" height="2" fill="#a8703a"/>
-<rect x="108" y="153" width="6" height="37" fill="#6e4522"/><rect x="330" y="153" width="6" height="37" fill="#6e4522"/>
-<rect x="286" y="153" width="40" height="24" fill="#6e4522"/><rect x="302" y="163" width="8" height="3" fill="#d9b36c"/>
-<rect x="166" y="141" width="52" height="3" fill="#3a4152"/>
-<rect x="300" y="134" width="11" height="10" fill="#e8e0d0"/><rect x="311" y="137" width="3" height="5" fill="#e8e0d0"/>
-<rect class="steam" x="303" y="128" width="2" height="4" fill="#ffffff"/><rect class="steam" x="307" y="128" width="2" height="4" fill="#ffffff" style="animation-delay:-1.4s"/>
+<rect x="96" y="144" width="252" height="9" fill="#8b5a2b"/><rect x="96" y="144" width="252" height="2" fill="#a8703a"/>
+<rect x="104" y="153" width="6" height="37" fill="#6e4522"/><rect x="334" y="153" width="6" height="37" fill="#6e4522"/>
+<rect x="290" y="153" width="40" height="24" fill="#6e4522"/><rect x="306" y="163" width="8" height="3" fill="#d9b36c"/>
+<rect x="154" y="141" width="48" height="3" fill="#3a4152"/><rect x="156" y="141" width="44" height="1" fill="#525c73"/>
+<rect x="208" y="141" width="7" height="3" fill="#4a5368"/>
+<rect x="332" y="134" width="10" height="10" fill="#e8e0d0"/><rect x="342" y="137" width="3" height="5" fill="#e8e0d0"/>
+<rect class="steam" x="334" y="128" width="2" height="4" fill="#ffffff"/><rect class="steam" x="338" y="128" width="2" height="4" fill="#ffffff" style="animation-delay:-1.4s"/>
 
 <!-- plant -->
 <rect x="46" y="132" width="3" height="30" fill="#2f8f46"/>
@@ -353,19 +481,14 @@ def pixel_room(weather, lines, langs, now):
 <rect x="34" y="160" width="28" height="5" fill="#c96a40"/><rect x="36" y="165" width="24" height="21" fill="#b5532f"/>
 
 <!-- cat -->
-<rect class="tail" x="364" y="205" width="16" height="4" fill="#e0913f"/>
-<rect x="376" y="198" width="46" height="15" fill="#e0913f"/><rect x="384" y="198" width="4" height="15" fill="#b8702b"/><rect x="394" y="198" width="4" height="15" fill="#b8702b"/><rect x="404" y="198" width="4" height="15" fill="#b8702b"/>
-<rect x="416" y="191" width="18" height="16" fill="#e0913f"/>
-<rect x="416" y="187" width="4" height="5" fill="#e0913f"/><rect x="430" y="187" width="4" height="5" fill="#e0913f"/>
-<rect x="420" y="198" width="4" height="1" fill="#1d1d1d"/><rect x="428" y="198" width="4" height="1" fill="#1d1d1d"/><rect x="425" y="201" width="2" height="2" fill="#f2a6a6"/>
-<text class="zz" x="440" y="184" font-size="11" font-weight="700" fill="#aab3d0">Z</text>
-<text class="zz" x="450" y="172" font-size="8" font-weight="700" fill="#aab3d0" style="animation-delay:-2s">z</text>
+%s
 
 <text x="470" y="233" font-size="6" text-anchor="end" fill="#8d97b8" opacity=".8">%s</text>
 </g>
 </svg>
-""" % (css, wall, sky, "".join(weather_bits), escape(BANNER_NAME), hour, hour + 360, minute, minute + 360,
-       "".join(books), glow, text_a, text_b, escape(place))
+""" % (escape(aria_label), css, wall, sky, "".join(weather_bits), escape(BANNER_NAME),
+       "".join(clock_ticks), hour_deg, min_deg, sec_deg,
+       "".join(books), glow, text_a, text_b, cli_a, cli_b, cat_svg, escape(place))
 
 
 def card_open(w, h, extra=""):
@@ -467,11 +590,26 @@ def activity_card(weeks, cur, best, total):
     return svg + "</svg>\n"
 
 
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="Generate pixel-style GitHub profile SVG assets.")
+    parser.add_argument("--offline", action="store_true", help="Use sample data without network calls.")
+    parser.add_argument("--room-only", action="store_true", help="Only generate pixel-room.svg.")
+    parser.add_argument("--hour", type=int, choices=range(24), metavar="0-23", help="Override UTC+7 hour.")
+    parser.add_argument("--minute", type=int, choices=range(60), metavar="0-59", help="Override UTC+7 minute.")
+    parser.add_argument("--out", type=Path, default=OUT, help="Override output directory.")
+    return parser.parse_args(argv)
+
+
 # ------------------------------------------------------------------ main
 def main():
-    offline = "--offline" in sys.argv
+    args = parse_args()
+    offline = args.offline
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     now = datetime.now(TZ)
+    if args.hour is not None:
+        now = now.replace(hour=args.hour)
+    if args.minute is not None:
+        now = now.replace(minute=args.minute)
 
     data = sample_data()
     if not offline:
@@ -493,6 +631,11 @@ def main():
         lines = ["RepairShop: feat: add warranty lookup", "RepairShop: fix: ticket status filter",
                  "SAP: feat: vault auto-lock timer", "SAP: docs: update README", "PPE.LandingPage: fix: hotline number",
                  "my-portfolio: feat: case study page", "RepairShop: refactor: service layer", "SAP: test: crypto round-trip"]
+
+    write("pixel-room.svg", pixel_room(weather, lines, data["langs"], now), args.out)
+    if args.room_only:
+        return
+
     working_on = lines[0].split(":")[0] if lines and ":" in lines[0] else None
 
     avatar_b64 = None
@@ -505,13 +648,12 @@ def main():
 
     cur, best, total = streaks(data["weeks"])
 
-    write("pixel-room.svg", pixel_room(weather, lines, data["langs"], now))
-    write("about.svg", about_card(data, working_on, avatar_b64))
-    write("stats.svg", stats_card(data, best))
-    write("section-projects.svg", section_header("PROJECTS"))
+    write("about.svg", about_card(data, working_on, avatar_b64), args.out)
+    write("stats.svg", stats_card(data, best), args.out)
+    write("section-projects.svg", section_header("PROJECTS"), args.out)
     for p in projects:
-        write("project-%s.svg" % p["name"].lower().replace(".", "-"), project_card(p))
-    write("activity.svg", activity_card(data["weeks"], cur, best, total))
+        write("project-%s.svg" % p["name"].lower().replace(".", "-"), project_card(p), args.out)
+    write("activity.svg", activity_card(data["weeks"], cur, best, total), args.out)
 
 
 if __name__ == "__main__":
